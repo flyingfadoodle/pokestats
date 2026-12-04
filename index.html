@@ -117,11 +117,6 @@
   .suggest li[aria-selected="true"], .suggest li:hover { background: #eef3fb; }
   .suggest .nm { flex: 1; }
   .suggest .sub { color: var(--muted); font-size: 14px; margin-left: 6px; }
-  .suggest .mini { display: flex; gap: 3px; }
-  .suggest .mini i {
-    width: 10px; height: 10px; border-radius: 50%;
-    display: inline-block;
-  }
   .suggest .empty { color: var(--muted); cursor: default; }
   .suggest .empty:hover { background: none; }
 
@@ -226,16 +221,6 @@
     margin-bottom: 4px;
   }
   .ab-name { font-weight: 700; font-size: 16px; }
-  .ab-tag {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .4px;
-    text-transform: uppercase;
-    padding: 1px 7px;
-    border-radius: 3px;
-  }
-  .ab-tag.hidden { background: #fde9e4; color: var(--red-dark); }
-  .ab-tag.special { background: #e8eefa; color: #2e5597; }
   .ab-desc { margin: 0; font-size: 15px; color: #3a3a3a; }
   .ab-desc.clamped {
     display: -webkit-box;
@@ -286,11 +271,6 @@
   }
   .b1{background:#f34444}.b2{background:#ff7f0f}.b3{background:#ffdd57}
   .b4{background:#a0e515}.b5{background:#23cd5e}.b6{background:#00c2b8}
-  table.stats tr.total th, table.stats tr.total td {
-    border-top: 2px solid #ccc;
-    color: var(--ink);
-    font-weight: 700;
-  }
   .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 
   .usage {
@@ -322,6 +302,34 @@
   .move .track { height: 10px; background: #eef1f6; border-radius: 3px; overflow: hidden; }
   .move .fill { height: 100%; background: #4a7fd0; border-radius: 3px; }
   .usage-empty { color: var(--muted); margin: 0; }
+
+  .top {
+    margin-top: 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 22px;
+  }
+  .toplist { list-style: none; margin: 0; padding: 0; }
+  .toplist li {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 170px 58px minmax(80px, 28%);
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  .toplist .rank { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .toplist a { color: var(--link); text-decoration: none; font-weight: 500; }
+  .toplist a:hover { text-decoration: underline; }
+  .toplist .types .type { margin-bottom: 0; }
+  .toplist .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .toplist .track { height: 10px; background: #eef1f6; border-radius: 3px; overflow: hidden; }
+  .toplist .fill { display: block; height: 100%; background: #4a7fd0; border-radius: 3px; }
+  @media (max-width: 680px) {
+    .toplist li { grid-template-columns: 24px minmax(0, 1fr) 54px 70px; }
+    .toplist .types { display: none; }
+  }
 
   /* ---------- states ---------- */
   .status {
@@ -395,10 +403,6 @@
   const STAT_LABELS = ["HP", "Attack", "Defense", "Sp. Atk", "Sp. Def", "Speed"];
   const KNOWN_TYPES = new Set(["normal","fire","water","electric","grass","ice","fighting","poison","ground",
     "flying","psychic","bug","rock","ghost","dragon","dark","steel","fairy"]);
-  const TYPE_DOT = { normal:"#a8a77a", fire:"#ee8130", water:"#6390f0", electric:"#f7d02c", grass:"#7ac74c",
-    ice:"#96d9d6", fighting:"#c22e28", poison:"#a33ea1", ground:"#e2bf65", flying:"#a98ff3", psychic:"#f95587",
-    bug:"#a6b91a", rock:"#b6a136", ghost:"#735797", dragon:"#6f35fc", dark:"#705746", steel:"#b7b7ce", fairy:"#d685ad" };
-  const KIND_LABEL = { hidden: "Hidden ability", special: "Special ability" };
   const CLAMP_AT = 320; // characters; longer descriptions get a "Show more" toggle
   const TOP_MOVES = 6;  // moves shown in Move usage
   const SUGGEST_LIMIT = 12;
@@ -519,7 +523,6 @@
       ? shown.map((p, i) => `
           <li role="option" id="opt-${i}" data-id="${esc(p.id)}" aria-selected="${i === active}">
             <span class="nm">${esc(p.base)}${p.forme ? ` <span class="sub">${esc(p.display)}</span>` : ""}</span>
-            <span class="mini">${p.types.map((t) => `<i style="background:${TYPE_DOT[t.toLowerCase()] || "#68a090"}" title="${esc(t)}"></i>`).join("")}</span>
           </li>`).join("")
       : `<li class="empty">No Pokémon found for "${esc(input.value.trim())}"</li>`;
     list.hidden = false;
@@ -596,22 +599,59 @@
   }
 
   // ---------- views ----------
-  const examples = ["garchomp", "pikachu", "gengar", "dragonite", "lucario", "greninja", "ceruledge", "zacian"];
+  // Most-used Pokémon in the newest format on Limitless VGC. Every Pokémon that
+  // appeared in the newest format has it as its latest, so that format's entries
+  // cover whole teams: total teams = sum of appearances / 6.
+  function mostUsed(n) {
+    if (!usage) return [];
+    const byFormat = new Map();
+    for (const [id, u] of Object.entries(usage.pokemon)) {
+      if (!u.teams || !byId.has(id)) continue;
+      if (!byFormat.has(u.format)) byFormat.set(u.format, []);
+      byFormat.get(u.format).push({ p: byId.get(id), u });
+    }
+    const sum = (list) => list.reduce((a, x) => a + x.u.teams, 0);
+    const [current] = [...byFormat.values()].sort((a, b) => sum(b) - sum(a));
+    if (!current) return [];
+    const totalTeams = sum(current) / 6;
+    return current
+      .sort((a, b) => b.u.teams - a.u.teams)
+      .slice(0, n)
+      .map(({ p, u }) => ({ p, u, share: Math.min(1, u.teams / totalTeams) }));
+  }
+
+  function topList() {
+    const top = mostUsed(12);
+    if (!top.length) return "";
+    return `
+      <section class="top">
+        <div class="usage-head"><h2>Most used</h2></div>
+        <p class="usage-meta">Share of teams at official tournaments in ${esc(top[0].u.formatName)}, from Limitless VGC.</p>
+        <ol class="toplist">
+          ${top.map(({ p, share }, i) => `
+            <li>
+              <span class="rank">${i + 1}</span>
+              <a href="#${esc(p.id)}">${esc(p.display)}</a>
+              <span class="types">${p.types.map((t) => `<span class="type ${typeClass(t)}">${esc(t)}</span>`).join("")}</span>
+              <span class="pct">${(share * 100).toFixed(1)}%</span>
+              <span class="track"><span class="fill" style="width:${(share * 100).toFixed(1)}%"></span></span>
+            </li>`).join("")}
+        </ol>
+      </section>`;
+  }
 
   function chipLinks() {
-    return examples.map(byId.get, byId).filter(Boolean)
-      .map((p) => `<a href="#${esc(p.id)}">${esc(p.display)}</a>`).join("");
+    return mostUsed(8).map(({ p }) => `<a href="#${esc(p.id)}">${esc(p.display)}</a>`).join("");
   }
 
   function renderHome() {
-    document.title = "PokéStats: base stats and abilities";
+    document.title = "PokéStats";
     main.innerHTML = `
       <div class="status">
         <strong>Look up any Pokémon</strong>
-        Type a name above to see its base stats and what its abilities do.
-        ${species.length.toLocaleString()} Pokémon, with ${dex.length - species.length} alternate forms as tabs on their page.
-        <div class="chips">${chipLinks()}</div>
-      </div>`;
+        Type a name above to see its base stats, abilities and move usage.
+      </div>
+      ${topList()}`;
   }
 
   function renderMissing(id) {
@@ -627,8 +667,6 @@
   function render(p, keepScroll = false) {
     document.title = `${p.base} · PokéStats`;
     const forms = byBase.get(p.base) || [p];
-    const total = p.stats.reduce((a, b) => a + b, 0);
-    const hasSpecial = p.abilities.some((a) => a.kind === "special");
 
 
     const usageBlock = () => {
@@ -683,7 +721,6 @@
         <div class="ability">
           <div class="ab-head">
             <span class="ab-name">${esc(a.name)}</span>
-            ${a.kind !== "normal" ? `<span class="ab-tag ${a.kind}">${KIND_LABEL[a.kind]}</span>` : ""}
           </div>
           <p class="ab-desc${long ? " clamped" : ""}">${esc(desc)}</p>
           ${long ? `<button class="more" type="button" aria-expanded="false">Show more</button>` : ""}
@@ -712,14 +749,12 @@
                 <td class="val">${v}</td>
                 <td><div class="bar ${barClass(v)}" style="width:${Math.min(100, (v / 255) * 100).toFixed(1)}%"></div></td>
               </tr>`).join("")}
-            <tr class="total"><th>Total</th><td class="val">${total}</td><td></td></tr>
           </table>
           ${usageBlock()}
         </div>
         <div>
           <h2>Abilities</h2>
           ${p.abilities.map(abilityBlock).join("")}
-          ${hasSpecial ? `<p class="note">A special ability is only available on specific event or in-game Pokémon.</p>` : ""}
         </div>
       </section>`;
 
