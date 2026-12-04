@@ -140,6 +140,10 @@
     margin: 0;
   }
   .titlerow .types .type { margin-bottom: 0; }
+  .sprite { width: 80px; height: 80px; margin: -10px -4px -10px -10px; object-fit: contain; }
+  .sprite.none { display: none; }
+  .icon { width: 36px; height: 36px; margin: -6px 0; object-fit: contain; flex: none; }
+  .icon.none { display: inline-block; }
   .weight { color: var(--muted); font-size: 15px; }
   .weight strong { color: var(--ink); font-weight: 500; }
 
@@ -320,7 +324,7 @@
     border-top: 1px solid var(--line);
   }
   .toplist .rank { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
-  .toplist a { color: var(--link); text-decoration: none; font-weight: 500; }
+  .toplist a { color: var(--link); text-decoration: none; font-weight: 500; display: flex; align-items: center; gap: 8px; min-width: 0; }
   .toplist a:hover { text-decoration: underline; }
   .toplist .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .toplist .track { height: 10px; background: #eef1f6; border-radius: 3px; overflow: hidden; }
@@ -392,6 +396,7 @@
 
 <footer>
   Stats and ability descriptions from <a href="https://github.com/smogon/pokemon-showdown" rel="noopener">Pokémon Showdown</a>.
+  Sprites from <a href="https://metavgc.com" rel="noopener">MetaVGC</a>.
   Move usage from official VGC tournament team lists on <a href="https://limitlessvgc.com" rel="noopener">Limitless VGC</a>, updated weekly.
   Fan-made (CAP) Pokémon are not included. Unofficial fan project; Pokémon is a trademark of Nintendo, Game Freak and Creatures.
 </footer>
@@ -411,6 +416,7 @@
   let dex = [];            // every entry, in Pokédex order, base form first
   let abilityText = {};    // ability name -> description
   let usage = null;        // move usage from tournament team lists (optional)
+  let sprites = {};        // id -> true for every form with a downloaded sprite (optional)
   let byId = new Map();    // id -> entry
   let byBase = new Map();  // base species name -> [entries]
   let species = [];        // base forms only, in dex order
@@ -431,9 +437,15 @@
     .then((u) => { usage = u && u.pokemon ? u : null; })
     .catch(() => { usage = null; });
 
+  const spritesReady = fetch("data/sprites.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((s) => { sprites = (s && s.have) || {}; })
+    .catch(() => { sprites = {}; });
+
   Promise.all([
     fetch("data/pokedex.json").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
     usageReady,
+    spritesReady,
   ])
     .then(([data]) => {
       dex = data.pokemon;
@@ -488,6 +500,18 @@
     for (const p of forms) if (count[p.display] > 1 && p.qualifier) p.display += ` (${p.qualifier})`;
   }
 
+  // ---------- sprites ----------
+  // A form without its own sprite (e.g. Arceus's type forms) uses its Pokémon's.
+  function spriteUrl(p) {
+    if (sprites[p.id]) return `sprites/${p.id}.webp`;
+    const base = byBase.get(p.base)?.[0];
+    return base && sprites[base.id] ? `sprites/${base.id}.webp` : null;
+  }
+  const spriteImg = (p, cls) => {
+    const url = spriteUrl(p);
+    return url ? `<img class="${cls}" src="${esc(url)}" alt="" width="96" height="96" loading="lazy">` : `<span class="${cls} none"></span>`;
+  };
+
   // ---------- search ----------
   function search(q) {
     const k = norm(q);
@@ -520,6 +544,7 @@
     list.innerHTML = shown.length
       ? shown.map((p, i) => `
           <li role="option" id="opt-${i}" data-id="${esc(p.id)}" aria-selected="${i === active}">
+            ${spriteImg(p, "icon")}
             <span class="nm">${esc(p.base)}${p.forme ? ` <span class="sub">${esc(p.display)}</span>` : ""}</span>
           </li>`).join("")
       : `<li class="empty">No Pokémon found for "${esc(input.value.trim())}"</li>`;
@@ -629,7 +654,7 @@
           ${top.map(({ p, share }, i) => `
             <li>
               <span class="rank">${i + 1}</span>
-              <a href="#${esc(p.id)}">${esc(p.display)}</a>
+              <a href="#${esc(p.id)}">${spriteImg(p, "icon")}<span>${esc(p.display)}</span></a>
               <span class="pct">${(share * 100).toFixed(1)}%</span>
               <span class="track"><span class="fill" style="width:${(share * 100).toFixed(1)}%"></span></span>
             </li>`).join("")}
@@ -726,6 +751,7 @@
 
     main.innerHTML = `
       <div class="titlerow">
+        ${spriteImg(p, "sprite")}
         <h1>${esc(p.base)}</h1>
         <span class="types">${p.types.map((t) => `<span class="type ${typeClass(t)}">${esc(t)}</span>`).join("")}</span>
         ${p.weight > 0 ? `<span class="weight">Weight <strong>${one(p.weight)} kg</strong> (${one(p.weight * 2.20462)} lbs)</span>` : ""}

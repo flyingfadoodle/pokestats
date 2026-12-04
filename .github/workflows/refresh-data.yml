@@ -26,14 +26,19 @@ jobs:
         continue-on-error: true
         run: node scripts/build-usage.mjs
 
+      - name: Download new sprites from MetaVGC
+        # Only entries without a sprite yet; a failure just leaves them for next time.
+        continue-on-error: true
+        run: node scripts/fetch-sprites.mjs
+
       - name: Commit if anything changed
         run: |
-          if git diff --quiet -- data && [ -z "$(git ls-files --others --exclude-standard data)" ]; then
+          if git diff --quiet -- data sprites && [ -z "$(git ls-files --others --exclude-standard data sprites)" ]; then
             echo "No changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data sprites
           git commit -m "Refresh data"
           git push

@@ -20,6 +20,8 @@ New regulations often start before Limitless adds a format for them, so organize
 
 Mega, Primal, Gmax and other battle-only forms show the usage of the form they change from, since that's what team lists name.
 
+**Sprites.** `scripts/fetch-sprites.mjs` downloads each Pokémon's sprite once from [MetaVGC](https://metavgc.com)'s image server into `sprites/`, and `data/sprites.json` lists which forms have one. Later runs only fetch new entries, and retry missing ones monthly. A form without its own sprite shows its Pokémon's.
+
 ## Updating
 
 A GitHub Action (`.github/workflows/refresh-data.yml`) rebuilds both files every day and commits them if anything changed. You can also run it from the Actions tab.
