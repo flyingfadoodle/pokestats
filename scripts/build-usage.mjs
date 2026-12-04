@@ -17,6 +17,7 @@ const SITE = (process.env.LIMITLESS_VGC || "https://limitlessvgc.com").replace(/
 const DELAY_MS = Number(process.env.DELAY_MS ?? 1000);
 const TOP_MOVES = 6;
 const MAX_LIST_PAGES = 30;
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const toID = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -90,8 +91,17 @@ function parsePokemonPage(html) {
       teams = Number(parts[1]);
     }
   }
+  // Date of the Pokémon's most recent result: "Latest results ... 28th November 2026 - Regional Stuttgart".
+  // Lets the page pick the newer of a battle-only form's old page and its base form's.
+  let latest = null;
+  const res = html.indexOf("Latest results");
+  if (res >= 0) {
+    const d = text(html.slice(res, res + 3000)).match(/\b(\d{1,2})(?:st|nd|rd|th)\s+([A-Z][a-z]+)\s+(\d{4})\b/);
+    const month = d && MONTHS.indexOf(d[2]);
+    if (d && month >= 0) latest = `${d[3]}-${String(month + 1).padStart(2, "0")}-${d[1].padStart(2, "0")}`;
+  }
   moves.sort((a, b) => b[1] - a[1]);
-  return { format: head[1].trim(), formatName, teams, moves: moves.slice(0, TOP_MOVES) };
+  return { format: head[1].trim(), formatName, teams, latest, moves: moves.slice(0, TOP_MOVES) };
 }
 
 // ---------- run ----------

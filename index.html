@@ -725,12 +725,17 @@
 
     const usageBlock = () => {
       if (!usage) return "";
-      // Team lists name the out-of-battle form, so a Mega or other battle-only
-      // form without its own entry shows the form it changes from.
+      // Team lists name the out-of-battle form, so a Mega or other battle-only form
+      // uses the form it changes from. Some Megas also have their own page from older
+      // formats (Mega Charizard Y, last seen 2018); the newer of the two wins.
       const own = usage.pokemon[p.id];
-      const src = !own && p.from ? byId.get(p.from) : null;
-      const u = own || (src && usage.pokemon[src.id]);
-      const via = !own && u ? src.display : null;
+      const src = p.from ? byId.get(p.from) : null;
+      const base = src && usage.pokemon[src.id];
+      const newer = (a, b) => (a.latest && b.latest ? a.latest > b.latest
+        : /^M-/.test(a.format) && !/^M-/.test(b.format)); // before dates were recorded
+      const useBase = base && (!own || newer(base, own));
+      const u = useBase ? base : own;
+      const via = useBase ? src.display : null;
       const pct = (v) => (v >= 99.95 ? "100" : v.toFixed(1)) + "%";
       const head = `<div class="usage-head"><h2>Move usage</h2></div>`;
       const teams = u && u.teams ? `${u.teams.toLocaleString()} ${u.teams === 1 ? "team" : "teams"}` : "teams";
