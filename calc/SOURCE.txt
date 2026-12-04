@@ -1,0 +1,2 @@
+Pokémon Showdown damage calculator, https://github.com/smogon/damage-calc @ 1b27e83
+Copied by scripts/build-calc.mjs. Licensed under the MIT license (see LICENSE).

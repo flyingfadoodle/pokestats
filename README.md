@@ -47,3 +47,14 @@ node scripts/fetch-item-icons.mjs
 Each Pokémon has one page, e.g. `#raichu`, with its forms (Megas, regional forms and others) as tabs. A form link such as `#raichualola` opens that tab. Press `/` to jump to the search box.
 
 Unofficial fan project. Pokémon is a trademark of Nintendo, Game Freak and Creatures.
+
+## Damage calculator
+
+`calc/` is a copy of [Pokémon Showdown's damage calculator](https://calc.pokemonshowdown.com/)
+(MIT license, see `calc/LICENSE`), linked from the header as "Damage calc" and opening in
+Champions mode. `node scripts/build-calc.mjs` replaces it with Showdown's latest version: it
+clones and builds [smogon/damage-calc](https://github.com/smogon/damage-calc), removes
+Showdown's analytics tag, adds a bar linking back to PokéStats, and stores the CDN libraries
+the pages load under `calc/ext/`. `calc/SOURCE.txt` records which version was copied. The
+weekly job does not run it; re-copying is done by hand. The Random Battles page still loads
+its sets from data.pkmn.cc.

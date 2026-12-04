@@ -61,6 +61,16 @@
   }
   .brand-mark { width: 34px; height: 34px; display: block; flex: none; }
 
+  .navlink {
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 16px;
+    white-space: nowrap;
+    padding: 9px 2px;
+  }
+  .navlink:hover { text-decoration: underline; }
+
   /* ---------- search ---------- */
   .search {
     position: relative;
@@ -394,6 +404,8 @@
     .u-ih { margin-top: 18px; }
     h1 { font-size: 30px; }
     .brand { font-size: 22px; }
+    .navlink { order: 2; margin-left: auto; }
+    .search { order: 3; flex-basis: 100%; }
   }
 </style>
 </head>
@@ -413,6 +425,7 @@
         <ul class="suggest" id="suggest" role="listbox" hidden></ul>
       </div>
     </form>
+    <a class="navlink" href="calc/champions.html">Damage calc</a>
   </div>
 </header>
 
