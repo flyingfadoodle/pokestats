@@ -10,11 +10,18 @@
 // Environment variables (all optional):
 //   LIMITLESS_VGC    site base URL (only changed for testing)
 //   DELAY_MS         pause between page requests (default 1000)
+//   USAGE_FORMAT     pin the format to prefer, as Limitless names it (e.g. "M-C").
+//                    Blank: the newest Pokémon Champions regulation (M-A, M-B, ...)
+//                    with at least USAGE_MIN_TEAMS official team lists.
+//   USAGE_MIN_TEAMS  teams a new regulation needs before it takes over (default 500)
+// A Pokémon with data in the preferred format shows that; others their latest format.
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 
 const SITE = (process.env.LIMITLESS_VGC || "https://limitlessvgc.com").replace(/\/$/, "");
 const DELAY_MS = Number(process.env.DELAY_MS ?? 1000);
+const PINNED = (process.env.USAGE_FORMAT || "").trim();
+const MIN_TEAMS = Number(process.env.USAGE_MIN_TEAMS || 500);
 const TOP_MOVES = 6;
 const MAX_LIST_PAGES = 30;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -79,12 +86,17 @@ function parsePokemonPage(html) {
     if (name && pct) moves.push([name, Number(pct[1])]);
   }
 
-  // Format list, newest first: "No format selected. Regulation Set M-C - 325 Regulation Set M-B - 19 ..."
-  // The first entry is the format the statistics are for, and its count is the number of teams.
+  // The format dropdown lists "<option value="m-c">Regulation Set M-C - 325</option>" per format,
+  // newest first; the count is the number of teams. Use the option for the format shown.
   let formatName = head[1].trim();
   let teams = null;
+  const opt = optionFor(html, head[1].trim());
+  if (opt) {
+    formatName = opt.name;
+    teams = opt.teams;
+  }
   const from = html.search(/No format selected/i);
-  if (from >= 0 && from < head.index) {
+  if (teams === null && from >= 0 && from < head.index) {
     const parts = text(html.slice(from, head.index)).replace(/^No format selected\.?/i, "").split(/\s-\s(\d+)\b/);
     if (parts.length >= 3 && parts[0].trim()) {
       formatName = parts[0].trim();
@@ -104,6 +116,22 @@ function parsePokemonPage(html) {
   return { format: head[1].trim(), formatName, teams, latest, moves: moves.slice(0, TOP_MOVES) };
 }
 
+// Every "<option value="m-c">Regulation Set M-C - 325</option>" on a page.
+function allOptions(html) {
+  return [...html.matchAll(/<option[^>]*value="([^"]+)"[^>]*>([\s\S]*?)<\/option>/gi)]
+    .map(([, value, label]) => ({ value, t: text(label).match(/^(.*)\s-\s(\d+)$/) }))
+    .filter((o) => o.t)
+    .map((o) => ({ code: o.value.toUpperCase(), name: o.t[1].trim(), teams: Number(o.t[2]) }));
+}
+
+function optionFor(html, code) {
+  const esc = code.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = html.match(new RegExp(`<option[^>]*value="${esc}"[^>]*>([\\s\\S]*?)</option>`, "i"));
+  if (!m) return null;
+  const t = text(m[1]).match(/^(.*)\s-\s(\d+)$/);
+  return t ? { name: t[1].trim(), teams: Number(t[2]) } : null;
+}
+
 // ---------- run ----------
 const dex = JSON.parse(await readFile("data/pokedex.json", "utf8"));
 const dexIds = new Set(dex.pokemon.map((p) => p.id));
@@ -114,11 +142,15 @@ const slugs = await listPokemon();
 console.log(`limitlessvgc.com lists ${slugs.length} Pokémon across all formats.`);
 if (slugs.length === 0) throw new Error("No Pokémon found on the rankings pages; the page layout may have changed.");
 
-const out = { updated: new Date().toISOString().slice(0, 10), source: "limitlessvgc.com", pokemon: {} };
+const out = { updated: new Date().toISOString().slice(0, 10), source: "limitlessvgc.com", preferred: "", pokemon: {} };
 const unmatched = [];
 let noData = 0;
 let failed = 0;
+let switched = 0;
 
+// Pass 1: each Pokémon's default page (its latest format), plus its team counts per format.
+const pages = [];
+const teamsByFormat = new Map(); // format code -> appearances summed over all Pokémon (= 6 x teams)
 for (const slug of slugs) {
   await sleep(DELAY_MS);
   let html;
@@ -131,6 +163,32 @@ for (const slug of slugs) {
   }
   const u = parsePokemonPage(html);
   if (!u) { noData++; continue; }
+  const options = allOptions(html);
+  for (const o of options) teamsByFormat.set(o.code, (teamsByFormat.get(o.code) || 0) + o.teams);
+  pages.push({ slug, u, codes: new Set(options.map((o) => o.code)) });
+}
+
+// Which format to prefer: the pinned one, or the newest Champions regulation with enough teams.
+const regs = [...teamsByFormat.keys()].filter((c) => /^M-[A-Z]$/.test(c)).sort().reverse();
+const teamsIn = (c) => Math.round((teamsByFormat.get(c) || 0) / 6);
+const PREFERRED = PINNED || regs.find((c) => teamsIn(c) >= MIN_TEAMS)
+  || [...regs].sort((a, b) => teamsIn(b) - teamsIn(a))[0] || ""; // none big enough yet: the largest
+console.log(`Champions regulations: ${regs.map((c) => `${c} ~${teamsIn(c)} teams`).join(", ") || "none"}.`);
+console.log(`Preferring ${PREFERRED || "each Pokémon's latest format"}${PINNED ? " (pinned)" : ` (newest with ${MIN_TEAMS}+ teams)`}.`);
+out.preferred = PREFERRED;
+
+// Pass 2: switch to the preferred format where a Pokémon has data in it but shows a newer one.
+for (const { slug, u: shown, codes } of pages) {
+  let u = shown;
+  if (PREFERRED && u.format !== PREFERRED && codes.has(PREFERRED)) {
+    await sleep(DELAY_MS);
+    try {
+      const pref = parsePokemonPage(await get(`/pokemon/${slug}?format=${PREFERRED.toLowerCase()}`));
+      if (pref && pref.format === PREFERRED) { u = pref; switched++; }
+    } catch (err) {
+      console.warn(`${slug}: couldn't load ${PREFERRED} (${err.message}); keeping ${u.format}`);
+    }
+  }
   const id = canonical(toID(slug));
   if (!dexIds.has(id)) unmatched.push(slug);
   // Two Limitless pages can fold into one of ours (identical forms); keep the bigger sample.
@@ -140,7 +198,9 @@ for (const slug of slugs) {
 
 const got = Object.keys(out.pokemon).length;
 const noMoves = Object.values(out.pokemon).filter((u) => !u.moves.length).length;
+const inPref = Object.values(out.pokemon).filter((u) => u.format === out.preferred).length;
 console.log(`Usage for ${got} Pokémon (${noMoves} of them with no recorded moves); ${noData} pages had no usage data; ${failed} failed.`);
+console.log(`${inPref} show ${out.preferred} (${switched} switched to it from a newer format); the rest show their latest format.`);
 if (unmatched.length) console.warn(`Not in the Pokédex data (kept under their own id): ${unmatched.join(", ")}`);
 if (got < slugs.length / 2) throw new Error("Fewer than half the pages parsed; not overwriting data/usage.json.");
 

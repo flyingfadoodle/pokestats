@@ -14,7 +14,7 @@ Look up any Pokémon's base stats, its abilities and what they do, and which mov
 - special-case forms: Cosplay Pikachu, the Let's Go partner Pikachu and Eevee, Totems, and Arceus's and Silvally's type forms (only the type differs)
 - forms identical in types, base stats and abilities to another form of the same Pokémon (Pikachu's caps, Vivillon patterns, Genesect drives, most Gigantamax forms, ...). Links and team-list ids for these still lead to the matching form.
 
-**Move usage.** `scripts/build-usage.mjs` builds `data/usage.json` from the published team lists of VGC tournaments on [Limitless](https://play.limitlesstcg.com). For each Pokémon it counts how many teams ran it and the share of those sets that ran each move. By default it counts Reg M-D tournaments from the last 30 days with at least 32 players.
+**Move usage.** `scripts/build-usage.mjs` builds `data/usage.json` from the published team lists of VGC tournaments on [Limitless](https://play.limitlesstcg.com). For each Pokémon it counts how many teams ran it and the share of those sets that ran each move. It uses Pokémon Champions' newest regulation once that has at least 500 official team lists, and the previous one until then (today: Reg M-C). A Pokémon with data in that regulation shows it; others show the latest format they appeared in. Repo variables `USAGE_FORMAT` (pin a regulation, e.g. `M-C`) and `USAGE_MIN_TEAMS` change this.
 
 New regulations often start before Limitless adds a format for them, so organizers tag those events with the previous format or CUSTOM. The script therefore also counts events tagged M-something or CUSTOM whose name gives the regulation ("Reg M-D", "REG MD", "Champions-MD" and so on). The Action log lists every tournament it counted.
 

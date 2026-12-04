@@ -24,6 +24,9 @@ jobs:
       - name: Rebuild move usage from Limitless VGC
         # A Limitless VGC outage shouldn't block the Pokédex update; the last usage file stays.
         continue-on-error: true
+        env:
+          USAGE_FORMAT: ${{ vars.USAGE_FORMAT }} # blank = newest regulation with enough teams
+          USAGE_MIN_TEAMS: ${{ vars.USAGE_MIN_TEAMS }} # blank = 500
         run: node scripts/build-usage.mjs
 
       - name: Download new sprites from MetaVGC

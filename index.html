@@ -654,9 +654,9 @@
   }
 
   // ---------- views ----------
-  // Most-used Pokémon in the newest format on Limitless VGC. Every Pokémon that
-  // appeared in the newest format has it as its latest, so that format's entries
-  // cover whole teams: total teams = sum of appearances / 6.
+  // Most-used Pokémon in the preferred format (Reg M-C) on Limitless VGC. Every
+  // Pokémon used in it shows that format, so its entries cover whole teams:
+  // total teams = sum of appearances / 6.
   function mostUsed(n) {
     if (!usage) return [];
     const byFormat = new Map();
@@ -666,7 +666,8 @@
       byFormat.get(u.format).push({ p: byId.get(id), u });
     }
     const sum = (list) => list.reduce((a, x) => a + x.u.teams, 0);
-    const [current] = [...byFormat.values()].sort((a, b) => sum(b) - sum(a));
+    // The preferred format (Reg M-C), or failing that the one with the most teams.
+    const current = byFormat.get(usage.preferred) || [...byFormat.values()].sort((a, b) => sum(b) - sum(a))[0];
     if (!current) return [];
     const totalTeams = sum(current) / 6;
     return current
@@ -727,12 +728,15 @@
       if (!usage) return "";
       // Team lists name the out-of-battle form, so a Mega or other battle-only form
       // uses the form it changes from. Some Megas also have their own page from older
-      // formats (Mega Charizard Y, last seen 2018); the newer of the two wins.
+      // formats (Mega Charizard Y, last seen 2018); the one in the preferred format
+      // (Reg M-C) wins, otherwise the newer one.
       const own = usage.pokemon[p.id];
       const src = p.from ? byId.get(p.from) : null;
       const base = src && usage.pokemon[src.id];
-      const newer = (a, b) => (a.latest && b.latest ? a.latest > b.latest
-        : /^M-/.test(a.format) && !/^M-/.test(b.format)); // before dates were recorded
+      const pref = usage.preferred || "M-C";
+      const newer = (a, b) => (a.format === pref) !== (b.format === pref) ? a.format === pref
+        : a.latest && b.latest ? a.latest > b.latest
+        : /^M-/.test(a.format) && !/^M-/.test(b.format); // before dates were recorded
       const useBase = base && (!own || newer(base, own));
       const u = useBase ? base : own;
       const via = useBase ? src.display : null;
