@@ -58,24 +58,25 @@ async function listPokemon() {
 }
 
 // ---------- 2. one Pokémon's page ----------
-// Returns { format, teams, moves: [[name, percent], ...] } or null if no data.
+// Returns { format, formatName, teams, moves: [[name, percent], ...] }, or null if the
+// Pokémon has never been on an official team. `moves` is empty when it was, but the
+// event recorded no moves (older events without open team sheets).
 function parsePokemonPage(html) {
-  const head = html.match(/<h2[^>]*>\s*Usage Statistics\s*(?:\(([^)<]+)\))?\s*<\/h2>/i);
-  if (!head || !head[1]) return null; // "No data available."
+  // e.g. <h2>Usage Statistics (M-C)</span></h2> (the stray </span> is in the real page).
+  // Pages with no data have a bare "Usage Statistics" heading.
+  const head = html.match(/Usage Statistics\s*\(([^)<]+)\)/i);
+  if (!head) return null; // "No data available."
 
-  // The Moves table: <th colspan="4">Moves</th> ... <tbody> <tr><td>1</td><td>Protect</td><td>63.38%</td></tr> ...
+  // The Moves table: <th colspan=4>Moves</th> ... <tbody> <tr><td>1</td><td>Protect</td><td>63.38%</td></tr> ...
   const movesAt = html.search(/<th[^>]*>\s*Moves\s*<\/th>/i);
-  if (movesAt < 0) return null;
-  const body = html.slice(movesAt).match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
-  if (!body) return null;
+  const body = movesAt < 0 ? null : html.slice(movesAt).match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
   const moves = [];
-  for (const [, row] of body[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
+  for (const [, row] of body ? body[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi) : []) {
     const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => text(c[1]));
     const pct = cells.map((c) => c.match(/^([\d.]+)\s*%$/)).find(Boolean);
     const name = cells.find((c) => c && !/^\d+$/.test(c) && !/%$/.test(c));
     if (name && pct) moves.push([name, Number(pct[1])]);
   }
-  if (!moves.length) return null;
 
   // Format list, newest first: "No format selected. Regulation Set M-C - 325 Regulation Set M-B - 19 ..."
   // The first entry is the format the statistics are for, and its count is the number of teams.
@@ -128,7 +129,8 @@ for (const slug of slugs) {
 }
 
 const got = Object.keys(out.pokemon).length;
-console.log(`Usage for ${got} Pokémon; ${noData} pages had no usage data; ${failed} failed.`);
+const noMoves = Object.values(out.pokemon).filter((u) => !u.moves.length).length;
+console.log(`Usage for ${got} Pokémon (${noMoves} of them with no recorded moves); ${noData} pages had no usage data; ${failed} failed.`);
 if (unmatched.length) console.warn(`Not in the Pokédex data (kept under their own id): ${unmatched.join(", ")}`);
 if (got < slugs.length / 2) throw new Error("Fewer than half the pages parsed; not overwriting data/usage.json.");
 

@@ -638,14 +638,22 @@
       const via = !own && u ? src.display : null;
       const pct = (v) => (v >= 99.95 ? "100" : v.toFixed(1)) + "%";
       const head = `<div class="usage-head"><h2>Move usage</h2></div>`;
-      if (!u || !u.moves.length) {
+      const teams = u && u.teams ? `${u.teams.toLocaleString()} ${u.teams === 1 ? "team" : "teams"}` : "teams";
+      if (!u) {
         return `
           <div class="usage">
             ${head}
             <p class="usage-empty">No team at an official tournament has used ${esc(p.display)} yet.</p>
           </div>`;
       }
-      const teams = u.teams ? `${u.teams.toLocaleString()} ${u.teams === 1 ? "team" : "teams"}` : "teams";
+      if (!u.moves.length) {
+        return `
+          <div class="usage">
+            ${head}
+            <p class="usage-empty">${esc(via || p.display)} was on ${teams} at official
+              tournaments in ${esc(u.formatName)}, but those events didn't record moves.</p>
+          </div>`;
+      }
       return `
         <div class="usage">
           ${head}
