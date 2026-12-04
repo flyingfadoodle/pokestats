@@ -33,6 +33,7 @@ function candidates(p) {
   if (/-m$/.test(slug)) list.push(slug.replace(/-m$/, "-male"));
   if (p.base === "Squawkabilly" && p.forme) list.push(`${slug}-plumage`);
   if (p.forme && p.forme.includes("-")) list.push(slug.split("-").slice(0, 2).join("-")); // e.g. necrozma-dusk
+  if (p.forme) list.push(`${slug}-standard`); // darmanitan-galar -> darmanitan-galar-standard
   return [...new Set(list)];
 }
 
