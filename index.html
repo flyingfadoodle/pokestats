@@ -502,6 +502,41 @@
     return url ? `<img class="${cls}" src="${esc(url)}" alt="" width="96" height="96" loading="lazy">` : `<span class="${cls} none"></span>`;
   };
 
+  // Sprites have different amounts of empty space around the figure, so a fixed
+  // margin crowds wide ones (Reshiram) and leaves narrow ones (Pikachu) far away.
+  // Measure the visible pixels once per sprite and set margins so every figure
+  // starts at the content edge and ends SPRITE_GAP px before the name.
+  const SPRITE_GAP = 7;
+  const spritePads = new Map(); // src -> { left, right } empty columns, in image pixels
+  function fitSprite(img) {
+    const apply = () => {
+      let pad = spritePads.get(img.src);
+      if (!pad) {
+        try {
+          const w = img.naturalWidth, h = img.naturalHeight;
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          const ctx = c.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0);
+          const a = ctx.getImageData(0, 0, w, h).data;
+          let left = w, right = -1;
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            if (a[(y * w + x) * 4 + 3] > 16) { if (x < left) left = x; if (x > right) right = x; }
+          }
+          pad = right < 0 ? { left: 0, right: 0 } : { left, right: w - 1 - right };
+        } catch { pad = null; }
+        if (pad) spritePads.set(img.src, pad);
+      }
+      if (!pad) return; // keep the stylesheet's margins
+      const scale = img.getBoundingClientRect().width / img.naturalWidth || 80 / 96;
+      const rowGap = parseFloat(getComputedStyle(img.parentElement).columnGap) || 0;
+      img.style.marginLeft = `${-pad.left * scale}px`;
+      img.style.marginRight = `${SPRITE_GAP - rowGap - pad.right * scale}px`;
+    };
+    if (img.complete && img.naturalWidth) apply();
+    else img.addEventListener("load", apply, { once: true });
+  }
+
   // ---------- search ----------
   // Typo tolerance: the fewest single-letter changes (add, drop, replace, or swap
   // two neighbours) that turn the query into the start of a name. "froos" is 1 from
@@ -812,6 +847,8 @@
         </div>
       </section>`;
 
+    const sprite = main.querySelector(".titlerow img.sprite");
+    if (sprite) fitSprite(sprite);
     // Tabs switch forms in place; the address stays on the Pokémon.
     main.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => render(byId.get(b.dataset.id), true)));
     main.querySelectorAll(".more").forEach((b) => b.addEventListener("click", () => {
