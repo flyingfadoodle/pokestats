@@ -145,6 +145,8 @@
     margin: 0;
   }
   .titlerow .types .type { margin-bottom: 0; }
+  .weight { color: var(--muted); font-size: 15px; }
+  .weight strong { color: var(--ink); font-weight: 500; }
 
   .tabs {
     display: flex;
@@ -417,6 +419,7 @@
   const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const typeClass = (t) => KNOWN_TYPES.has(t.toLowerCase()) ? "t-" + t.toLowerCase() : "t-unknown";
+  const one = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const barClass = (v) => v < 30 ? "b1" : v < 60 ? "b2" : v < 90 ? "b3" : v < 120 ? "b4" : v < 150 ? "b5" : "b6";
 
   // ---------- data ----------
@@ -691,6 +694,7 @@
       <div class="titlerow">
         <h1>${esc(p.base)}</h1>
         <span class="types">${p.types.map((t) => `<span class="type ${typeClass(t)}">${esc(t)}</span>`).join("")}</span>
+        ${p.weight > 0 ? `<span class="weight">Weight <strong>${one(p.weight)} kg</strong> (${one(p.weight * 2.20462)} lbs)</span>` : ""}
       </div>
 
       ${forms.length > 1 ? `

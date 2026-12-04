@@ -90,6 +90,7 @@ for (const [id, s] of Object.entries(species)) {
     forme: s.forme || "",
     ...(from ? { from: toID(from) } : {}),
     types: s.types,
+    weight: s.weightkg, // kg
     stats: [b.hp, b.atk, b.def, b.spa, b.spd, b.spe],
     abilities: abs,
   });
