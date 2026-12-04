@@ -14,32 +14,29 @@ Look up any Pokémon's base stats, its abilities and what they do, and which mov
 - special-case forms: Cosplay Pikachu, the Let's Go partner Pikachu and Eevee, Totems, and Arceus's and Silvally's type forms (only the type differs)
 - forms identical in types, base stats and abilities to another form of the same Pokémon (Pikachu's caps, Vivillon patterns, Genesect drives, most Gigantamax forms, ...). Links and team-list ids for these still lead to the matching form.
 
-**Move usage.** `scripts/build-usage.mjs` builds `data/usage.json` from the published team lists of VGC tournaments on [Limitless](https://play.limitlesstcg.com). For each Pokémon it counts how many teams ran it and the share of those sets that ran each move. It uses Pokémon Champions' newest regulation once that has at least 500 official team lists, and the previous one until then (today: Reg M-C). A Pokémon with data in that regulation shows it; others show the latest format they appeared in. Repo variables `USAGE_FORMAT` (pin a regulation, e.g. `M-C`) and `USAGE_MIN_TEAMS` change this.
+**Move usage.** `scripts/build-usage.mjs` builds `data/usage.json` from [Limitless VGC](https://limitlessvgc.com), the database of official tournaments (Regionals, Internationals, Worlds). For each Pokémon it saves the top 6 moves with the share of sets running each, the number of teams, and the format. It prefers Pokémon Champions' newest regulation once that has at least 500 official team lists, and the previous one until then (today: Reg M-C). A Pokémon with data in that regulation shows it; others show the latest format they appeared in. Repo variables `USAGE_FORMAT` (pin a regulation, e.g. `M-C`) and `USAGE_MIN_TEAMS` change this.
 
-New regulations often start before Limitless adds a format for them, so organizers tag those events with the previous format or CUSTOM. The script therefore also counts events tagged M-something or CUSTOM whose name gives the regulation ("Reg M-D", "REG MD", "Champions-MD" and so on). The Action log lists every tournament it counted.
-
-Mega, Primal, Gmax and other battle-only forms show the usage of the form they change from, since that's what team lists name.
+Team lists name Megas and other battle-only forms by their base Pokémon (Mega Charizard Y is Charizard holding the stone), so those forms use the base Pokémon's usage. A few Megas also have their own pages from older formats; the one in the preferred regulation, or else the newer one, wins. Pokémon that only appeared at events without published team sheets have no moves, and the page says so.
 
 **Sprites.** `scripts/fetch-sprites.mjs` downloads each Pokémon's sprite once from [MetaVGC](https://metavgc.com)'s image server into `sprites/`, and `data/sprites.json` lists which forms have one. Later runs only fetch new entries, and retry missing ones monthly. A form without its own sprite shows its Pokémon's.
 
 ## Updating
 
-A GitHub Action (`.github/workflows/refresh-data.yml`) rebuilds both files every day and commits them if anything changed. You can also run it from the Actions tab.
+A GitHub Action (`.github/workflows/refresh-data.yml`) runs every Monday, after weekend tournaments: it rebuilds the Pokédex data and move usage, downloads any new sprites, and commits whatever changed. You can also run it from the Actions tab ("Refresh data").
 
-Settings, under **Settings → Secrets and variables → Actions**:
+Optional settings, under **Settings → Secrets and variables → Actions → Variables**:
 
-| Name | Kind | What it does |
-|---|---|---|
-| `REGULATION` | variable | Regulation to count, e.g. `M-D`. Change it when a new one starts. |
-| `USAGE_DAYS` | variable | Days to look back (default 30). |
-| `USAGE_MIN_PLAYERS` | variable | Smallest tournament to count (default 32). |
-| `LIMITLESS_KEY` | secret | Limitless API key, if you have one. |
+| Variable | What it does |
+|---|---|
+| `USAGE_FORMAT` | Pin the regulation for move usage, e.g. `M-C`. Blank: the newest regulation with enough teams. |
+| `USAGE_MIN_TEAMS` | Official team lists a new regulation needs before it takes over (default 500). |
 
 To rebuild locally:
 
 ```sh
 node scripts/build-data.mjs
 node scripts/build-usage.mjs
+node scripts/fetch-sprites.mjs
 ```
 
 ## Links
