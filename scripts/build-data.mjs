@@ -41,14 +41,17 @@ const abilityText = parse(abilitiesTs);
 
 // Special-case forms that aren't real options for a player's Pokémon: Cosplay
 // Pikachu (all costumes), the Let's Go partner forms, and Totems (boss-only
-// in Sun/Moon). Each maps to the page that links to it should land on.
+// in Sun/Moon). Arceus's and Silvally's type forms go too: only the type
+// changes, never the stats. Each maps to the page that links to it should land on.
 const DROP = new Map([
   ...["pikachucosplay", "pikachurockstar", "pikachubelle", "pikachupopstar", "pikachuphd", "pikachulibre", "pikachustarter"]
     .map((id) => [id, "pikachu"]),
   ["eeveestarter", "eevee"],
 ]);
 const dropTarget = (id, s) =>
-  DROP.get(id) || (/(^|-)Totem$/.test(s.forme || "") ? toID(s.name.replace(/-Totem$/, "")) : null);
+  DROP.get(id) ||
+  (/(^|-)Totem$/.test(s.forme || "") ? toID(s.name.replace(/-Totem$/, "")) : null) ||
+  (["Arceus", "Silvally"].includes(s.baseSpecies) && s.forme ? toID(s.baseSpecies) : null);
 
 const pokemon = [];
 const abilities = {};
