@@ -109,6 +109,8 @@ function parsePokemonPage(html) {
 
 // A usage table: <th colspan=4>Moves</th> ... <tbody> <tr><td>1</td><td>Protect</td><td>63.38%</td></tr> ...
 // Returns [[name, percent], ...], highest first. Skips placeholder rows ("Held Item:", "No data available.").
+// Also records each row's image (Limitless shows current-game item art) in rowImages.
+const rowImages = {};
 function usageTable(html, title) {
   const at = html.search(new RegExp(`<th[^>]*>\\s*${title}\\s*</th>`, "i"));
   const body = at < 0 ? null : html.slice(at).match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
@@ -117,7 +119,11 @@ function usageTable(html, title) {
     const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => text(c[1]));
     const pct = cells.map((c) => c.match(/^([\d.]+)\s*%$/)).find(Boolean);
     const name = cells.find((c) => c && !/^\d+$/.test(c) && !/%$/.test(c));
-    if (name && pct && !/:$/.test(name) && !/no data/i.test(name)) rows.push([name, Number(pct[1])]);
+    if (name && pct && !/:$/.test(name) && !/no data/i.test(name)) {
+      rows.push([name, Number(pct[1])]);
+      const img = row.match(/<img[^>]*src="([^"]+)"/i);
+      if (img && title === "Items") rowImages[toID(name)] = new URL(img[1], SITE + "/").href;
+    }
   }
   return rows.sort((a, b) => b[1] - a[1]);
 }
@@ -211,4 +217,5 @@ if (unmatched.length) console.warn(`Not in the Pokédex data (kept under their o
 if (got < slugs.length / 2) throw new Error("Fewer than half the pages parsed; not overwriting data/usage.json.");
 
 await mkdir("data", { recursive: true });
+out.itemImages = rowImages;
 await writeFile("data/usage.json", JSON.stringify(out) + "\n");

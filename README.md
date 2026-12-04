@@ -20,7 +20,7 @@ Team lists name Megas and other battle-only forms by their base Pokémon (Mega C
 
 **Sprites.** `scripts/fetch-sprites.mjs` downloads each Pokémon's sprite once from [MetaVGC](https://metavgc.com)'s image server into `sprites/`, and `data/sprites.json` lists which forms have one. Later runs only fetch new entries, and retry missing ones monthly. A form without its own sprite shows its Pokémon's.
 
-**Item icons.** `scripts/fetch-item-icons.mjs` downloads an icon for every item in the usage data into `items/`, from Pokémon Showdown's sprite library ([smogon/sprites](https://github.com/smogon/sprites)); `data/item-icons.json` lists which items have one.
+**Item icons.** `scripts/fetch-item-icons.mjs` downloads an icon for every item in the usage data into `items/`: the current-game item art Limitless VGC shows next to each item (`.webp`), or, for items it has no image for, the icon from Pokémon Showdown's sprite library ([smogon/sprites](https://github.com/smogon/sprites), `.png`). `data/item-icons.json` records which one each item has.
 
 ## Updating
 

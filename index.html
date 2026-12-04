@@ -318,7 +318,8 @@
   /* The icon may overhang its row a little (negative margins) so item rows stay
      exactly as tall as move rows and the two lists line up. */
   .ii { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px; margin: -6px 8px -6px 0; vertical-align: middle; }
-  .ii img { image-rendering: pixelated; }
+  .ii img { max-width: 24px; max-height: 24px; }
+  .ii img.png { image-rendering: pixelated; } /* Showdown's small pixel icons */
   .move .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .move-head { border-top: 0; padding: 0 0 4px; color: var(--muted); font-size: 12px; }
   .move-head .pct { font-weight: 400; }
@@ -421,7 +422,7 @@
 
 <footer>
   Stats and ability descriptions from <a href="https://github.com/smogon/pokemon-showdown" rel="noopener">Pokémon Showdown</a>.
-  Sprites from <a href="https://metavgc.com" rel="noopener">MetaVGC</a>; item icons from <a href="https://github.com/smogon/sprites" rel="noopener">Pokémon Showdown</a>.
+  Sprites from <a href="https://metavgc.com" rel="noopener">MetaVGC</a>; item icons from <a href="https://limitlessvgc.com" rel="noopener">Limitless VGC</a> and <a href="https://github.com/smogon/sprites" rel="noopener">Pokémon Showdown</a>.
   Move and item usage from official VGC tournament team lists on <a href="https://limitlessvgc.com" rel="noopener">Limitless VGC</a>, updated weekly.
   Fan-made (CAP) Pokémon are not included. Unofficial fan project; Pokémon is a trademark of Nintendo, Game Freak and Creatures.
 </footer>
@@ -441,7 +442,7 @@
   let dex = [];            // every entry, in Pokédex order, base form first
   let abilityText = {};    // ability name -> description
   let moveTypes = {};      // move id -> type, for the small type tags in Move usage
-  let itemIcons = {};      // item id -> true for every item with a downloaded icon (optional)
+  let itemIcons = {};      // item id -> "webp" (Limitless art) or "png" (Showdown icon) (optional)
   let usage = null;        // move usage from tournament team lists (optional)
   let sprites = {};        // id -> true for every form with a downloaded sprite (optional)
   let byId = new Map();    // id -> entry
@@ -831,7 +832,8 @@
       // Item icons sit in a fixed slot, so names line up whether or not an icon exists.
       const itemIcon = (name) => {
         const id = norm(name);
-        return `<span class="ii">${itemIcons[id] ? `<img src="items/${esc(id)}.png" alt="" loading="lazy">` : ""}</span>`;
+        const kind = itemIcons[id] === true ? "png" : itemIcons[id];
+        return `<span class="ii">${kind ? `<img class="${kind}" src="items/${esc(id)}.${kind}" alt="" loading="lazy">` : ""}</span>`;
       };
       const list = (rows, what, typed) => rows.length ? `
           <div class="move move-head${typed ? " typed" : ""}"><span>Top ${rows.length} ${what}</span>${typed ? "<span></span>" : ""}<span class="pct">% of sets</span><span></span></div>
