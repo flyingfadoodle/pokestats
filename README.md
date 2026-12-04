@@ -1,2 +1,47 @@
-# pokestats
-Aid for Pokémon Champions gameplay. Targets closed sheet formats and helping when not familiar with the base stat spread of all Pokémon.
+# PokéStats
+
+Look up any Pokémon's base stats, its abilities and what they do, and which moves it runs in current VGC tournaments.
+
+**Live:** https://flyingfadoodle.github.io/pokestats/
+
+## Data
+
+**Stats and abilities.** `scripts/build-data.mjs` builds `data/pokedex.json` from two [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) files: `data/pokedex.ts` (stats and abilities) and `data/text/abilities.ts` (ability descriptions). Left out:
+
+- fan-made CAP Pokémon
+- Pokéstar Studios props and MissingNo.
+- cosmetic forms, which share their base form's stats (Furfrou trims, Alcremie flavors, ...)
+- special-case forms: Cosplay Pikachu, the Let's Go partner Pikachu and Eevee, and Totems
+- forms identical in types, base stats and abilities to another form of the same Pokémon (Pikachu's caps, Vivillon patterns, Genesect drives, most Gigantamax forms, ...). Links and team-list ids for these still lead to the matching form.
+
+**Move usage.** `scripts/build-usage.mjs` builds `data/usage.json` from the published team lists of VGC tournaments on [Limitless](https://play.limitlesstcg.com). For each Pokémon it counts how many teams ran it and the share of those sets that ran each move. By default it counts Reg M-D tournaments from the last 30 days with at least 32 players.
+
+New regulations often start before Limitless adds a format for them, so organizers tag those events with the previous format or CUSTOM. The script therefore also counts events tagged M-something or CUSTOM whose name gives the regulation ("Reg M-D", "REG MD", "Champions-MD" and so on). The Action log lists every tournament it counted.
+
+Mega, Primal, Gmax and other battle-only forms show the usage of the form they change from, since that's what team lists name.
+
+## Updating
+
+A GitHub Action (`.github/workflows/refresh-data.yml`) rebuilds both files every day and commits them if anything changed. You can also run it from the Actions tab.
+
+Settings, under **Settings → Secrets and variables → Actions**:
+
+| Name | Kind | What it does |
+|---|---|---|
+| `REGULATION` | variable | Regulation to count, e.g. `M-D`. Change it when a new one starts. |
+| `USAGE_DAYS` | variable | Days to look back (default 30). |
+| `USAGE_MIN_PLAYERS` | variable | Smallest tournament to count (default 32). |
+| `LIMITLESS_KEY` | secret | Limitless API key, if you have one. |
+
+To rebuild locally:
+
+```sh
+node scripts/build-data.mjs
+node scripts/build-usage.mjs
+```
+
+## Links
+
+Each Pokémon has one page, e.g. `#raichu`, with its forms (Megas, regional forms and others) as tabs. A form link such as `#raichualola` opens that tab. Press `/` to jump to the search box.
+
+Unofficial fan project. Pokémon is a trademark of Nintendo, Game Freak and Creatures.

@@ -1,0 +1,135 @@
+// Builds data/pokedex.json from Pokémon Showdown's species and ability data.
+// Usage: node scripts/build-data.mjs [local-pokedex.ts local-abilities.ts]
+// With no arguments it downloads the latest files from Showdown's GitHub repo.
+
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import vm from "node:vm";
+
+const RAW = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/";
+const SOURCES = ["pokedex.ts", "text/abilities.ts"];
+
+async function load(i) {
+  const local = process.argv[2 + i];
+  if (local) return readFile(local, "utf8");
+  const res = await fetch(RAW + SOURCES[i]);
+  if (!res.ok) throw new Error(`Download of ${SOURCES[i]} failed: HTTP ${res.status}`);
+  return res.text();
+}
+
+function parse(ts) {
+  // Each file is one exported object literal with a TypeScript type annotation.
+  const start = ts.indexOf("= {");
+  if (start === -1) throw new Error("Unexpected file format");
+  const literal = ts.slice(start + 2).trim().replace(/;\s*$/, "");
+  // Evaluate the literal in an empty sandbox (no require, no globals).
+  return vm.runInNewContext(`(${literal})`, Object.create(null), { timeout: 5000 });
+}
+
+const toID = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const tidy = (s) => s.replace(/\bPokemon\b/g, "Pokémon").trim();
+
+const ABILITY_SLOTS = [
+  ["0", "normal"],
+  ["1", "normal"],
+  ["H", "hidden"],
+  ["S", "special"],
+];
+
+const [dexTs, abilitiesTs] = await Promise.all([load(0), load(1)]);
+const species = parse(dexTs);
+const abilityText = parse(abilitiesTs);
+
+// Special-case forms that aren't real options for a player's Pokémon: Cosplay
+// Pikachu (all costumes), the Let's Go partner forms, and Totems (boss-only
+// in Sun/Moon). Each maps to the page that links to it should land on.
+const DROP = new Map([
+  ...["pikachucosplay", "pikachurockstar", "pikachubelle", "pikachupopstar", "pikachuphd", "pikachulibre", "pikachustarter"]
+    .map((id) => [id, "pikachu"]),
+  ["eeveestarter", "eevee"],
+]);
+const dropTarget = (id, s) =>
+  DROP.get(id) || (/(^|-)Totem$/.test(s.forme || "") ? toID(s.name.replace(/-Totem$/, "")) : null);
+
+const pokemon = [];
+const abilities = {};
+const missing = new Set();
+const dropped = new Map(); // dropped id -> id of the page it redirects to
+
+for (const [id, s] of Object.entries(species)) {
+  // Skipped: fan-made CAP Pokémon (negative dex numbers), Pokéstar Studios props
+  // (<= -5000), MissingNo. (0), and cosmetic forms, which have no stats of their
+  // own because they share the base form's.
+  if (!(s.num > 0) || !s.baseStats) continue;
+  const target = dropTarget(id, s);
+  if (target) { dropped.set(id, target); continue; }
+  const b = s.baseStats;
+  const abs = ABILITY_SLOTS.filter(([k]) => s.abilities?.[k]).map(([k, kind]) => ({
+    name: s.abilities[k],
+    kind,
+  }));
+  for (const a of abs) {
+    if (a.name in abilities) continue;
+    const t = abilityText[toID(a.name)];
+    const desc = t?.desc || t?.shortDesc;
+    if (desc) abilities[a.name] = tidy(desc);
+    else missing.add(a.name);
+  }
+  // Battle-only forms (Mega, Primal, Gmax, Zygarde-Complete, ...) never appear on
+  // a team list; record the form they change from so move usage can use it.
+  // (Not `changesFrom`: Showdown also sets that for out-of-battle form changes
+  // like Rotom-Heat, which team lists name directly.)
+  const battleOnly = Array.isArray(s.battleOnly) ? s.battleOnly[0] : s.battleOnly;
+  const megaOrPrimal = s.requiredItem && /^(Mega|Primal)/.test(s.forme || "") ? s.baseSpecies : null;
+  const from = battleOnly || megaOrPrimal;
+
+  pokemon.push({
+    id,
+    name: s.name,
+    num: s.num, // used only for ordering
+    base: s.baseSpecies || s.name,
+    forme: s.forme || "",
+    ...(from ? { from: toID(from) } : {}),
+    types: s.types,
+    stats: [b.hp, b.atk, b.def, b.spa, b.spd, b.spe],
+    abilities: abs,
+  });
+}
+
+pokemon.sort((a, b) => a.num - b.num || (a.forme ? 1 : 0) - (b.forme ? 1 : 0));
+
+// Fold away forms that add nothing: same types, base stats and abilities as an
+// earlier form of the same Pokémon (Pikachu's caps, Vivillon patterns, Genesect
+// drives, Squawkabilly colors, most Gigantamax forms, ...). The kept form lists
+// the folded ids as aliases, so old links and team-list ids still find it.
+const kept = [];
+const keptBySig = new Map();
+const foldedInto = new Map();
+for (const p of pokemon) {
+  const sig = JSON.stringify([p.base, p.types, p.stats, p.abilities]);
+  const twin = keptBySig.get(sig);
+  if (twin) {
+    (twin.aliases ||= []).push(p.id);
+    foldedInto.set(p.id, twin.id);
+  } else {
+    keptBySig.set(sig, p);
+    kept.push(p);
+  }
+}
+for (const p of kept) if (p.from && foldedInto.has(p.from)) p.from = foldedInto.get(p.from);
+
+// Dropped forms become aliases of the page they redirect to.
+const keptById = new Map(kept.map((p) => [p.id, p]));
+for (const [id, target] of dropped) {
+  const page = keptById.get(foldedInto.get(target) || target);
+  if (!page) throw new Error(`${id} redirects to ${target}, which isn't in the data`);
+  (page.aliases ||= []).push(id);
+}
+
+await mkdir("data", { recursive: true });
+await writeFile("data/pokedex.json", JSON.stringify({ abilities, pokemon: kept }) + "\n");
+console.log(
+  `Wrote ${kept.length} Pokémon (skipped ${Object.keys(species).length - pokemon.length - dropped.size}, ` +
+    `dropped ${dropped.size} special forms, folded ${pokemon.length - kept.length} identical forms) ` +
+    `and ${Object.keys(abilities).length} ability descriptions.`
+);
+if (missing.size) console.warn(`No description found for: ${[...missing].join(", ")}`);
