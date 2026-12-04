@@ -1,12 +1,12 @@
 // Builds data/pokedex.json from Pokémon Showdown's species and ability data.
-// Usage: node scripts/build-data.mjs [local-pokedex.ts local-abilities.ts]
+// Usage: node scripts/build-data.mjs [local-pokedex.ts local-abilities.ts local-moves.ts]
 // With no arguments it downloads the latest files from Showdown's GitHub repo.
 
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import vm from "node:vm";
 
 const RAW = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/";
-const SOURCES = ["pokedex.ts", "text/abilities.ts"];
+const SOURCES = ["pokedex.ts", "text/abilities.ts", "moves.ts"];
 
 async function load(i) {
   const local = process.argv[2 + i];
@@ -35,9 +35,24 @@ const ABILITY_SLOTS = [
   ["S", "special"],
 ];
 
-const [dexTs, abilitiesTs] = await Promise.all([load(0), load(1)]);
+const [dexTs, abilitiesTs, movesTs] = await Promise.all([load(0), load(1), load(2)]);
 const species = parse(dexTs);
 const abilityText = parse(abilitiesTs);
+// Move types, keyed by id ("uturn": "Bug"), for the type tags in Move usage. moves.ts has
+// TypeScript inside its move functions, so read each entry's top-level num/type lines
+// (one tab = move id, two tabs = its fields) instead of evaluating the file.
+const moveTypes = {};
+{
+  let id = null, num = 0;
+  for (const line of movesTs.split("\n")) {
+    let m;
+    if ((m = line.match(/^\t"?([a-z0-9]+)"?: \{\s*$/))) { id = m[1]; num = 0; }
+    else if (id && (m = line.match(/^\t\tnum: (-?\d+),/))) num = Number(m[1]);
+    else if (id && (m = line.match(/^\t\ttype: "([A-Za-z?]+)",/)) && num > 0) moveTypes[id] = m[1];
+    else if (/^\t\},?\s*$/.test(line)) id = null;
+  }
+}
+if (Object.keys(moveTypes).length < 800) throw new Error(`Only ${Object.keys(moveTypes).length} move types found; moves.ts layout may have changed.`);
 
 // Special-case forms that aren't real options for a player's Pokémon: Cosplay
 // Pikachu (all costumes), the Let's Go partner forms, and Totems (boss-only
@@ -130,10 +145,10 @@ for (const [id, target] of dropped) {
 }
 
 await mkdir("data", { recursive: true });
-await writeFile("data/pokedex.json", JSON.stringify({ abilities, pokemon: kept }) + "\n");
+await writeFile("data/pokedex.json", JSON.stringify({ abilities, moveTypes, pokemon: kept }) + "\n");
 console.log(
   `Wrote ${kept.length} Pokémon (skipped ${Object.keys(species).length - pokemon.length - dropped.size}, ` +
-    `dropped ${dropped.size} special forms, folded ${pokemon.length - kept.length} identical forms) ` +
-    `and ${Object.keys(abilities).length} ability descriptions.`
+    `dropped ${dropped.size} special forms, folded ${pokemon.length - kept.length} identical forms), ` +
+    `${Object.keys(abilities).length} ability descriptions and ${Object.keys(moveTypes).length} move types.`
 );
 if (missing.size) console.warn(`No description found for: ${[...missing].join(", ")}`);

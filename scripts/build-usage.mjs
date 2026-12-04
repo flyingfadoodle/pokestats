@@ -75,16 +75,8 @@ function parsePokemonPage(html) {
   const head = html.match(/Usage Statistics\s*\(([^)<]+)\)/i);
   if (!head) return null; // "No data available."
 
-  // The Moves table: <th colspan=4>Moves</th> ... <tbody> <tr><td>1</td><td>Protect</td><td>63.38%</td></tr> ...
-  const movesAt = html.search(/<th[^>]*>\s*Moves\s*<\/th>/i);
-  const body = movesAt < 0 ? null : html.slice(movesAt).match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
-  const moves = [];
-  for (const [, row] of body ? body[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi) : []) {
-    const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => text(c[1]));
-    const pct = cells.map((c) => c.match(/^([\d.]+)\s*%$/)).find(Boolean);
-    const name = cells.find((c) => c && !/^\d+$/.test(c) && !/%$/.test(c));
-    if (name && pct) moves.push([name, Number(pct[1])]);
-  }
+  const moves = usageTable(html, "Moves");
+  const items = usageTable(html, "Items");
 
   // The format dropdown lists "<option value="m-c">Regulation Set M-C - 325</option>" per format,
   // newest first; the count is the number of teams. Use the option for the format shown.
@@ -112,8 +104,22 @@ function parsePokemonPage(html) {
     const month = d && MONTHS.indexOf(d[2]);
     if (d && month >= 0) latest = `${d[3]}-${String(month + 1).padStart(2, "0")}-${d[1].padStart(2, "0")}`;
   }
-  moves.sort((a, b) => b[1] - a[1]);
-  return { format: head[1].trim(), formatName, teams, latest, moves: moves.slice(0, TOP_MOVES) };
+  return { format: head[1].trim(), formatName, teams, latest, moves: moves.slice(0, TOP_MOVES), items: items.slice(0, TOP_MOVES) };
+}
+
+// A usage table: <th colspan=4>Moves</th> ... <tbody> <tr><td>1</td><td>Protect</td><td>63.38%</td></tr> ...
+// Returns [[name, percent], ...], highest first. Skips placeholder rows ("Held Item:", "No data available.").
+function usageTable(html, title) {
+  const at = html.search(new RegExp(`<th[^>]*>\\s*${title}\\s*</th>`, "i"));
+  const body = at < 0 ? null : html.slice(at).match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
+  const rows = [];
+  for (const [, row] of body ? body[1].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi) : []) {
+    const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => text(c[1]));
+    const pct = cells.map((c) => c.match(/^([\d.]+)\s*%$/)).find(Boolean);
+    const name = cells.find((c) => c && !/^\d+$/.test(c) && !/%$/.test(c));
+    if (name && pct && !/:$/.test(name) && !/no data/i.test(name)) rows.push([name, Number(pct[1])]);
+  }
+  return rows.sort((a, b) => b[1] - a[1]);
 }
 
 // Every "<option value="m-c">Regulation Set M-C - 325</option>" on a page.

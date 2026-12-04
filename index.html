@@ -268,9 +268,31 @@
   .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
 
   .usage {
-    margin-top: 22px;
+    grid-column: 1 / -1;
     border-top: 1px solid var(--line);
     padding-top: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "mh ih" "meta meta" "ml il";
+    column-gap: 32px;
+  }
+  .usage h2 { margin: 0 0 4px; }
+  .u-mh { grid-area: mh; }
+  .u-ih { grid-area: ih; }
+  .u-meta { grid-area: meta; }
+  .u-ml { grid-area: ml; }
+  .u-il { grid-area: il; }
+  .mtype {
+    display: inline-block;
+    padding: 0 4px;
+    border-radius: 3px;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 14px;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+    text-shadow: 0 1px 1px rgba(0,0,0,.3);
   }
   .usage-head {
     display: flex;
@@ -290,6 +312,9 @@
     border-top: 1px solid var(--line);
     font-size: 15px;
   }
+  .move.typed { grid-template-columns: minmax(0, 1fr) 62px 54px 34%; }
+  .move .mv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .move .mt { line-height: 0; }
   .move .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .move-head { border-top: 0; padding: 0 0 4px; color: var(--muted); font-size: 12px; }
   .move-head .pct { font-weight: 400; }
@@ -356,6 +381,12 @@
 
   @media (max-width: 680px) {
     .card { grid-template-columns: 1fr; gap: 20px; padding: 18px; }
+    .usage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "mh" "meta" "ml" "ih" "il"; }
+    .move, .move.typed { gap: 8px; }
+    .move.typed { grid-template-columns: minmax(0, 1fr) 56px 46px 18%; }
+    .move { grid-template-columns: minmax(0, 1fr) 46px 30%; }
+    .move .mv { white-space: normal; } /* stacked on phones, so long names can wrap */
+    .u-ih { margin-top: 18px; }
     h1 { font-size: 30px; }
     .brand { font-size: 22px; }
   }
@@ -405,6 +436,7 @@
 
   let dex = [];            // every entry, in Pokédex order, base form first
   let abilityText = {};    // ability name -> description
+  let moveTypes = {};      // move id -> type, for the small type tags in Move usage
   let usage = null;        // move usage from tournament team lists (optional)
   let sprites = {};        // id -> true for every form with a downloaded sprite (optional)
   let byId = new Map();    // id -> entry
@@ -440,6 +472,7 @@
     .then(([data]) => {
       dex = data.pokemon;
       abilityText = data.abilities;
+      moveTypes = data.moveTypes || {};
       for (const p of dex) {
         byId.set(p.id, p);
         for (const a of p.aliases || []) byId.set(a, p); // folded identical forms
@@ -766,40 +799,43 @@
       const u = useBase ? base : own;
       const via = useBase ? src.display : null;
       const pct = (v) => (v >= 99.95 ? "100" : v.toFixed(1)) + "%";
-      const head = `<div class="usage-head"><h2>Move usage</h2></div>`;
       const teams = u && u.teams ? `${u.teams.toLocaleString()} ${u.teams === 1 ? "team" : "teams"}` : "teams";
+      const moves = u ? u.moves.slice(0, TOP_MOVES) : [];
+      const items = u ? (u.items || []).slice(0, TOP_MOVES) : [];
+
+      // One row under stats/abilities: headings side by side, one shared sample line,
+      // then the two lists, so moves and items always start on the same line.
+      const section = (body) => `<section class="usage">${body}</section>`;
       if (!u) {
-        return `
-          <div class="usage">
-            ${head}
-            <p class="usage-empty">No team at an official tournament has used ${esc(p.display)} yet.</p>
-          </div>`;
+        return section(`
+          <h2 class="u-mh">Move usage</h2>
+          <p class="usage-empty u-meta">No team at an official tournament has used ${esc(p.display)} yet.</p>`);
       }
-      if (!u.moves.length) {
-        return `
-          <div class="usage">
-            ${head}
-            <p class="usage-empty">${esc(via || p.display)} was on ${teams} at official
-              tournaments in ${esc(u.formatName)}, but those events didn't record moves.</p>
-          </div>`;
+      if (!moves.length && !items.length) {
+        return section(`
+          <h2 class="u-mh">Move usage</h2>
+          <p class="usage-empty u-meta">${esc(via || p.display)} was on ${teams} at official
+            tournaments in ${esc(u.formatName)}, but those events didn't record moves or items.</p>`);
       }
-      return `
-        <div class="usage">
-          ${head}
-          <p class="usage-meta">
-            From ${teams}
-            at official tournaments in ${esc(u.formatName)}.
-          </p>
-          <div class="moves">
-            <div class="move move-head"><span>Top ${Math.min(TOP_MOVES, u.moves.length)} moves</span><span class="pct">% of sets</span><span></span></div>
-            ${u.moves.slice(0, TOP_MOVES).map(([name, v]) => `
-              <div class="move">
-                <span class="mv">${esc(name)}</span>
-                <span class="pct">${pct(v)}</span>
-                <span class="track"><span class="fill" style="display:block;width:${Math.min(100, v).toFixed(1)}%"></span></span>
-              </div>`).join("")}
-          </div>
-        </div>`;
+      const list = (rows, what, typed) => rows.length ? `
+          <div class="move move-head${typed ? " typed" : ""}"><span>Top ${rows.length} ${what}</span>${typed ? "<span></span>" : ""}<span class="pct">% of sets</span><span></span></div>
+          ${rows.map(([name, v]) => {
+            const t = typed ? moveTypes[norm(name)] : null;
+            return `
+            <div class="move${typed ? " typed" : ""}">
+              <span class="mv" title="${esc(name)}">${esc(name)}</span>
+              ${typed ? `<span class="mt">${t ? `<span class="mtype ${typeClass(t)}">${esc(t)}</span>` : ""}</span>` : ""}
+              <span class="pct">${pct(v)}</span>
+              <span class="track"><span class="fill" style="display:block;width:${Math.min(100, v).toFixed(1)}%"></span></span>
+            </div>`;
+          }).join("")}`
+        : `<p class="usage-empty">No ${what} recorded.</p>`;
+      return section(`
+          <h2 class="u-mh">Move usage</h2>
+          <h2 class="u-ih">Item usage</h2>
+          <p class="usage-meta u-meta">From ${teams} at official tournaments in ${esc(u.formatName)}.</p>
+          <div class="u-ml">${list(moves, "moves", true)}</div>
+          <div class="u-il">${list(items, "items", false)}</div>`);
     };
 
     const abilityBlock = (a) => {
@@ -839,12 +875,12 @@
                 <td><div class="bar ${barClass(v)}" style="width:${Math.min(100, (v / 255) * 100).toFixed(1)}%"></div></td>
               </tr>`).join("")}
           </table>
-          ${usageBlock()}
         </div>
         <div>
           <h2>Abilities</h2>
           ${p.abilities.map(abilityBlock).join("")}
         </div>
+        ${usageBlock()}
       </section>`;
 
     const sprite = main.querySelector(".titlerow img.sprite");
