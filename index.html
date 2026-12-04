@@ -458,25 +458,37 @@
   const one = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const barClass = (v) => v < 30 ? "b1" : v < 60 ? "b2" : v < 90 ? "b3" : v < 120 ? "b4" : v < 150 ? "b5" : "b6";
 
+  // If an item icon is missing (e.g. it moved from .png to .webp), try the other format once, then hide it.
+  window.iconRetry = (img) => {
+    if (img.dataset.retried) { img.remove(); return; }
+    img.dataset.retried = "1";
+    const alt = img.src.endsWith(".png") ? "webp" : "png";
+    img.className = alt;
+    img.src = img.src.replace(/\.(png|webp)$/, "." + alt);
+  };
+
   // ---------- data ----------
+  // Always check with the server for newer data (cheap: unchanged files come back as 304),
+  // so a weekly refresh never leaves a browser pointing at icons that were replaced.
+  const FRESH = { cache: "no-cache" };
   // Usage data is optional: if it's missing the page still works, minus that section.
-  const usageReady = fetch("data/usage.json")
+  const usageReady = fetch("data/usage.json", FRESH)
     .then((r) => (r.ok ? r.json() : null))
     .then((u) => { usage = u && u.pokemon ? u : null; })
     .catch(() => { usage = null; });
 
-  const itemIconsReady = fetch("data/item-icons.json")
+  const itemIconsReady = fetch("data/item-icons.json", FRESH)
     .then((r) => (r.ok ? r.json() : null))
     .then((s) => { itemIcons = (s && s.have) || {}; })
     .catch(() => { itemIcons = {}; });
 
-  const spritesReady = fetch("data/sprites.json")
+  const spritesReady = fetch("data/sprites.json", FRESH)
     .then((r) => (r.ok ? r.json() : null))
     .then((s) => { sprites = (s && s.have) || {}; })
     .catch(() => { sprites = {}; });
 
   Promise.all([
-    fetch("data/pokedex.json").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
+    fetch("data/pokedex.json", FRESH).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
     usageReady,
     spritesReady,
     itemIconsReady,
@@ -837,7 +849,7 @@
       const itemIcon = (name) => {
         const id = norm(name);
         const kind = itemIcons[id] === true ? "png" : itemIcons[id];
-        return `<span class="ii">${kind ? `<img class="${kind}" src="items/${esc(id)}.${kind}" alt="" loading="lazy">` : ""}</span>`;
+        return `<span class="ii">${kind ? `<img class="${kind}" src="items/${esc(id)}.${kind}" alt="" loading="lazy" onerror="iconRetry(this)">` : ""}</span>`;
       };
       const list = (rows, what, typed) => rows.length ? `
           <div class="move move-head${typed ? " typed" : ""}"><span>Top ${rows.length} ${what}</span>${typed ? "<span></span>" : ""}<span class="pct">% of sets</span><span></span></div>
