@@ -29,6 +29,10 @@ jobs:
           USAGE_MIN_TEAMS: ${{ vars.USAGE_MIN_TEAMS }} # blank = 500
         run: node scripts/build-usage.mjs
 
+      - name: Download icons for new items
+        continue-on-error: true
+        run: node scripts/fetch-item-icons.mjs
+
       - name: Download new sprites from MetaVGC
         # Only entries without a sprite yet; a failure just leaves them for next time.
         continue-on-error: true
@@ -36,12 +40,12 @@ jobs:
 
       - name: Commit if anything changed
         run: |
-          if git diff --quiet -- data sprites && [ -z "$(git ls-files --others --exclude-standard data sprites)" ]; then
+          if git diff --quiet -- data sprites items && [ -z "$(git ls-files --others --exclude-standard data sprites items)" ]; then
             echo "No changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add data sprites
+          git add data sprites items
           git commit -m "Refresh data"
           git push

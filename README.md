@@ -20,6 +20,8 @@ Team lists name Megas and other battle-only forms by their base Pokémon (Mega C
 
 **Sprites.** `scripts/fetch-sprites.mjs` downloads each Pokémon's sprite once from [MetaVGC](https://metavgc.com)'s image server into `sprites/`, and `data/sprites.json` lists which forms have one. Later runs only fetch new entries, and retry missing ones monthly. A form without its own sprite shows its Pokémon's.
 
+**Item icons.** `scripts/fetch-item-icons.mjs` downloads an icon for every item in the usage data into `items/`, from Pokémon Showdown's sprite library ([smogon/sprites](https://github.com/smogon/sprites)); `data/item-icons.json` lists which items have one.
+
 ## Updating
 
 A GitHub Action (`.github/workflows/refresh-data.yml`) runs every Monday, after weekend tournaments: it rebuilds the Pokédex data and move usage, downloads any new sprites, and commits whatever changed. You can also run it from the Actions tab ("Refresh data").
@@ -37,6 +39,7 @@ To rebuild locally:
 node scripts/build-data.mjs
 node scripts/build-usage.mjs
 node scripts/fetch-sprites.mjs
+node scripts/fetch-item-icons.mjs
 ```
 
 ## Links
