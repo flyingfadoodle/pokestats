@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PokéStats: base stats and abilities</title>
 <meta name="description" content="Look up any Pokémon's base stats and abilities.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;700&family=Fira+Sans+Condensed:wght@500;700&display=swap" rel="stylesheet">
@@ -56,20 +59,7 @@
     letter-spacing: .3px;
     white-space: nowrap;
   }
-  .brand-mark {
-    width: 30px; height: 30px;
-    border-radius: 6px;
-    background: #fff;
-    display: grid;
-    place-items: center;
-  }
-  .brand-mark span {
-    display: block;
-    width: 18px; height: 4px;
-    background: var(--red);
-    border-radius: 2px;
-    box-shadow: 0 -6px 0 var(--red), 0 6px 0 var(--red);
-  }
+  .brand-mark { width: 30px; height: 30px; display: block; flex: none; }
 
   /* ---------- search ---------- */
   .search {
@@ -376,7 +366,12 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="#" id="home">
-      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#fff"/>
+        <rect x="13" y="27" width="10" height="24" rx="2.5" fill="#e3350d"/>
+        <rect x="27" y="13" width="10" height="38" rx="2.5" fill="#e3350d"/>
+        <rect x="41" y="35" width="10" height="16" rx="2.5" fill="#e3350d"/>
+      </svg>
       PokéStats
     </a>
     <form class="search" id="search" autocomplete="off" role="search">
