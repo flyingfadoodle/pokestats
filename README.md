@@ -50,11 +50,13 @@ Unofficial fan project. Pokémon is a trademark of Nintendo, Game Freak and Crea
 
 ## Damage calculator
 
-`calc/` is a copy of [Pokémon Showdown's damage calculator](https://calc.pokemonshowdown.com/)
-(MIT license, see `calc/LICENSE`), linked from the header as "Damage calc" and opening in
-Champions mode. `node scripts/build-calc.mjs` replaces it with Showdown's latest version: it
-clones and builds [smogon/damage-calc](https://github.com/smogon/damage-calc), removes
-Showdown's analytics tag, adds a bar linking back to PokéStats, and stores the CDN libraries
-the pages load under `calc/ext/`. `calc/SOURCE.txt` records which version was copied. The
-weekly job does not run it; re-copying is done by hand. The Random Battles page still loads
-its sets from data.pkmn.cc.
+`calc/` is PokéStats' own damage calculator page for Pokémon Champions, linked from the header.
+The page and its design are ours; the damage math is Pokémon Showdown's open-source engine
+([@smogon/calc](https://github.com/smogon/damage-calc), MIT license, see `calc/LICENSE`), bundled
+as `calc/engine.js`. Each Pokémon starts on Showdown's Champions VGC set when there is one
+(`data/calc-sets.json`), otherwise on its most used moves and item from Limitless VGC with a
+standard spread. Abilities that set weather or terrain set it automatically, and holding a Mega
+Stone turns on Mega Evolution.
+
+`node scripts/build-calc.mjs` rebuilds the engine and sets from the latest damage-calc (to pick up
+new mechanics or a new regulation). The weekly job does not run it; that's done by hand.
