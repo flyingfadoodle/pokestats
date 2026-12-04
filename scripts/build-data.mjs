@@ -107,6 +107,9 @@ for (const [id, s] of Object.entries(species)) {
     base: s.baseSpecies || s.name,
     forme: s.forme || "",
     ...(from ? { from: toID(from) } : {}),
+    // The item that makes this form (Mega Stones, Primal orbs): a Mega uses its base
+    // Pokémon's usage only if that usage includes this item.
+    ...(from && s.requiredItem ? { item: s.requiredItem } : {}),
     types: s.types,
     weight: s.weightkg, // kg
     stats: [b.hp, b.atk, b.def, b.spa, b.spd, b.spe],

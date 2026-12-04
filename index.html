@@ -802,7 +802,11 @@
       // (Reg M-C) wins, otherwise the newer one.
       const own = usage.pokemon[p.id];
       const src = p.from ? byId.get(p.from) : null;
-      const base = src && usage.pokemon[src.id];
+      // The base Pokémon's numbers only describe this Mega if some of those teams held
+      // its stone: Charizard's Reg M-C teams all held Charizardite Y, so they say
+      // nothing about Mega Charizard X.
+      const holdsStone = (u) => !p.item || (u.items || []).some(([name]) => norm(name) === norm(p.item));
+      const base = src && usage.pokemon[src.id] && holdsStone(usage.pokemon[src.id]) ? usage.pokemon[src.id] : null;
       const pref = usage.preferred || "M-C";
       const newer = (a, b) => (a.format === pref) !== (b.format === pref) ? a.format === pref
         : a.latest && b.latest ? a.latest > b.latest

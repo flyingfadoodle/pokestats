@@ -104,7 +104,8 @@ function parsePokemonPage(html) {
     const month = d && MONTHS.indexOf(d[2]);
     if (d && month >= 0) latest = `${d[3]}-${String(month + 1).padStart(2, "0")}-${d[1].padStart(2, "0")}`;
   }
-  return { format: head[1].trim(), formatName, teams, latest, moves: moves.slice(0, TOP_MOVES), items: items.slice(0, TOP_MOVES) };
+  // Every item is kept (the page shows the top 6): a Mega's stone can sit below 6th.
+  return { format: head[1].trim(), formatName, teams, latest, moves: moves.slice(0, TOP_MOVES), items };
 }
 
 // A usage table: <th colspan=4>Moves</th> ... <tbody> <tr><td>1</td><td>Protect</td><td>63.38%</td></tr> ...
