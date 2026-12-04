@@ -313,7 +313,7 @@
   .toplist { list-style: none; margin: 0; padding: 0; }
   .toplist li {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) 170px 58px minmax(80px, 28%);
+    grid-template-columns: 28px minmax(0, 1fr) 58px minmax(80px, 40%);
     align-items: center;
     gap: 12px;
     padding: 8px 0;
@@ -322,13 +322,11 @@
   .toplist .rank { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
   .toplist a { color: var(--link); text-decoration: none; font-weight: 500; }
   .toplist a:hover { text-decoration: underline; }
-  .toplist .types .type { margin-bottom: 0; }
   .toplist .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .toplist .track { height: 10px; background: #eef1f6; border-radius: 3px; overflow: hidden; }
   .toplist .fill { display: block; height: 100%; background: #4a7fd0; border-radius: 3px; }
   @media (max-width: 680px) {
     .toplist li { grid-template-columns: 24px minmax(0, 1fr) 54px 70px; }
-    .toplist .types { display: none; }
   }
 
   /* ---------- states ---------- */
@@ -625,14 +623,13 @@
     if (!top.length) return "";
     return `
       <section class="top">
-        <div class="usage-head"><h2>Most used</h2></div>
+        <div class="usage-head"><h2>Top Pokémon</h2></div>
         <p class="usage-meta">Share of teams at official tournaments in ${esc(top[0].u.formatName)}, from Limitless VGC.</p>
         <ol class="toplist">
           ${top.map(({ p, share }, i) => `
             <li>
               <span class="rank">${i + 1}</span>
               <a href="#${esc(p.id)}">${esc(p.display)}</a>
-              <span class="types">${p.types.map((t) => `<span class="type ${typeClass(t)}">${esc(t)}</span>`).join("")}</span>
               <span class="pct">${(share * 100).toFixed(1)}%</span>
               <span class="track"><span class="fill" style="width:${(share * 100).toFixed(1)}%"></span></span>
             </li>`).join("")}
