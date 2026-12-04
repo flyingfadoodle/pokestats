@@ -140,7 +140,7 @@
     margin: 0;
   }
   .titlerow .types .type { margin-bottom: 0; }
-  .sprite { width: 80px; height: 80px; margin: -10px -9px -10px -10px; object-fit: contain; }
+  .sprite { width: 80px; height: 80px; margin: -10px -14px -10px -10px; object-fit: contain; }
   .sprite.none { display: none; }
   .icon { width: 36px; height: 36px; margin: -6px 0; object-fit: contain; flex: none; }
   .icon.none { display: inline-block; }
@@ -513,9 +513,34 @@
   };
 
   // ---------- search ----------
+  // Typo tolerance: the fewest single-letter changes (add, drop, replace, or swap
+  // two neighbours) that turn the query into the start of a name. "froos" is 1 from
+  // "fros(lass)", "garchmop" is 1 swap from "garchomp". Returns Infinity past `max`.
+  function prefixDistance(q, name, max) {
+    const m = q.length, n = name.length;
+    let prev2 = null, prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      let rowMin = i;
+      for (let j = 1; j <= n; j++) {
+        const cost = q[i - 1] === name[j - 1] ? 0 : 1;
+        let d = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+        if (i > 1 && j > 1 && q[i - 1] === name[j - 2] && q[i - 2] === name[j - 1]) d = Math.min(d, prev2[j - 2] + 1);
+        cur.push(d);
+        if (d < rowMin) rowMin = d;
+      }
+      if (rowMin > max) return Infinity; // can't come back under the limit
+      prev2 = prev; prev = cur;
+    }
+    return Math.min(...prev); // best over every prefix of the name
+  }
+  // Mistakes allowed grow with what was typed; under 4 letters, none.
+  const typoLimit = (len) => (len < 4 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : 3);
+
   function search(q) {
     const k = norm(q);
     if (!k) return [];
+    const limit = typoLimit(k.length);
     const scored = [];
     for (const p of dex) {
       let score = -1;
@@ -523,6 +548,13 @@
       else if (p.keys.some((key) => key.startsWith(k))) score = p.forme ? 3 : 2;
       else if (norm(p.base).startsWith(k)) score = 4;
       else if (p.keys.some((key) => key.includes(k))) score = 5;
+      else if (limit) {
+        // Close misspellings rank after every exact match, fewer mistakes first.
+        // Typos rarely hit the first letter, and requiring it keeps out loose
+        // matches like "garch" -> Archen or "pika" -> Vikavolt.
+        const d = Math.min(...p.keys.map((key) => (key[0] === k[0] ? prefixDistance(k, key, limit) : Infinity)));
+        if (d <= limit) score = 5 + d;
+      }
       if (score >= 0) scored.push([score, p]);
     }
     // One row per Pokémon: keep its best-matching form.
