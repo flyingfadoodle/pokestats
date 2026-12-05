@@ -6,7 +6,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import vm from "node:vm";
 
 const RAW = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/";
-const SOURCES = ["pokedex.ts", "text/abilities.ts", "moves.ts"];
+const SOURCES = ["pokedex.ts", "text/abilities.ts", "moves.ts", "mods/champions/learnsets.ts"];
 
 async function load(i) {
   const local = process.argv[2 + i];
@@ -155,3 +155,25 @@ console.log(
     `${Object.keys(abilities).length} ability descriptions and ${Object.keys(moveTypes).length} move types.`
 );
 if (missing.size) console.warn(`No description found for: ${[...missing].join(", ")}`);
+
+// ---------- Champions movepools (for the damage calculator's move picker) ----------
+// Pokémon Champions has its own movepools; Showdown keeps them in its "champions" mod.
+// Forms that aren't listed (Megas, most cosmetic forms) use their base Pokémon's movepool.
+try {
+  const learnsets = parse(await load(3));
+  const out = {};
+  for (const [id, entry] of Object.entries(learnsets)) {
+    const moves = new Set(Object.keys((entry && entry.learnset) || {}));
+    if (entry && entry.inherit) {
+      const base = species[id] && species[id].baseSpecies && toID(species[id].baseSpecies);
+      for (const m of Object.keys((base && learnsets[base] && learnsets[base].learnset) || {})) moves.add(m);
+    }
+    if (moves.size) out[id] = [...moves].sort();
+  }
+  if (Object.keys(out).length < 100) throw new Error(`only ${Object.keys(out).length} movepools found`);
+  await writeFile("data/learnsets.json", JSON.stringify({ source: "Pokémon Showdown, champions mod", pokemon: out }) + "\n");
+  console.log(`Wrote Champions movepools for ${Object.keys(out).length} Pokémon.`);
+} catch (e) {
+  // Keep the previous file rather than failing the whole data build.
+  console.warn(`Champions movepools not updated: ${e.message}`);
+}

@@ -276,7 +276,7 @@
   const SETS_TERRAIN = { "Electric Surge": "Electric", "Grassy Surge": "Grassy", "Psychic Surge": "Psychic", "Misty Surge": "Misty", "Hadron Engine": "Electric" };
   const STATUSES = [["", "Healthy"], ["brn", "Burned"], ["par", "Paralyzed"], ["psn", "Poisoned"], ["tox", "Badly poisoned"], ["slp", "Asleep"], ["frz", "Frozen"]];
 
-  let dex = {}, sprites = {}, itemIcons = {}, usage = null, sets = {};
+  let dex = {}, sprites = {}, itemIcons = {}, usage = null, sets = {}, learnsets = {};
   const allSpecies = [];  // every Pokémon in Champions, with a display name
   const baseOf = new Map(); // species name -> base species name
   const moveNames = [], itemNames = [], natures = [], allMoves = [];
@@ -430,8 +430,9 @@
   // ---------- load ----------
   Promise.all([
     getJSON("../data/pokedex.json"), getJSON("../data/sprites.json"), getJSON("../data/item-icons.json"),
-    getJSON("../data/usage.json"), getJSON("../data/calc-sets.json"),
-  ]).then(([pd, sp, ic, us, cs]) => {
+    getJSON("../data/usage.json"), getJSON("../data/calc-sets.json"), getJSON("../data/learnsets.json"),
+  ]).then(([pd, sp, ic, us, cs, ls]) => {
+    learnsets = (ls && ls.pokemon) || {};
     for (const p of (pd && pd.pokemon) || []) { dex[p.id] = p; for (const a of p.aliases || []) dex[a] = p; }
     sprites = (sp && sp.have) || {};
     itemIcons = (ic && ic.have) || {};
@@ -622,6 +623,18 @@
   }
 
   // ---------- move picker ----------
+  // Moves this Pokémon can learn in Champions (Showdown's champions movepools). A form without its
+  // own list (a Mega, say) uses its base Pokémon's. null = no list known, so every move is allowed.
+  const learnCache = new Map();
+  function learnable(st) {
+    const key = st.species;
+    if (learnCache.has(key)) return learnCache.get(key);
+    const base = baseOf.get(st.species) || st.species;
+    const ids = learnsets[Calc.toID(st.species)] || learnsets[Calc.toID(base)] || learnsets[Calc.toID(st.species.split("-")[0])];
+    const set = ids ? new Set(ids.map((id) => gen.moves.get(id)).filter(Boolean).map((m) => m.name)) : null;
+    learnCache.set(key, set);
+    return set;
+  }
   // Moves this Pokémon uses in tournaments (Limitless) and in its preset sets, with usage %.
   function knownMoves(st) {
     const out = new Map();
@@ -632,9 +645,11 @@
       const mv = gen.moves.get(Calc.toID(name));
       if (mv && !out.has(mv.name)) out.set(mv.name, null);
     }
+    const ok = learnable(st);
+    if (ok) for (const name of [...out.keys()]) if (!ok.has(name)) out.delete(name);
     return out;
   }
-  function searchMoves(q, known, taken) {
+  function searchMoves(q, known, taken, ok) {
     const k = norm(q);
     if (!k) return [...known.keys()].filter((n) => !taken.has(n)).slice(0, 12);
     const limit = typoLimit(k.length);
@@ -649,7 +664,7 @@
         const d = prefixDistance(k, m.key, limit);
         if (d <= limit) score = 5 + d;
       }
-      if (score < 0 || taken.has(m.name)) continue;
+      if (score < 0 || taken.has(m.name) || (ok && !ok.has(m.name))) continue;
       if (known.has(m.name)) score -= 0.5; // this Pokémon's usual moves first
       out.push([score, m.name]);
     }
@@ -742,7 +757,7 @@
         list.innerHTML = shown.length
           ? (norm(query) ? "" : `<li class="hint">${known.size ? "Used by this Pokémon · type to search all moves" : "Type to search moves"}</li>`) +
             shown.map((n, j) => moveRow(n, j, active, known)).join("")
-          : `<li class="empty">${norm(query) ? "No move found" : "Type to search moves"}</li>`;
+          : `<li class="empty">${norm(query) ? (learnable(st()) ? `No move ${esc(displayName(gen.species.get(Calc.toID(st().species))))} can learn matches` : "No move found") : "Type to search moves"}</li>`;
         list.hidden = false;
         const a = list.querySelector('[aria-selected="true"]');
         if (a) a.scrollIntoView({ block: "nearest" });
@@ -751,7 +766,7 @@
       const show = () => {
         known = knownMoves(st());
         const taken = new Set(st().moves.filter((m, j) => m && j !== i));
-        shown = searchMoves(query, known, taken);
+        shown = searchMoves(query, known, taken, learnable(st()));
         active = shown.length && norm(query) ? 0 : -1;
         paint();
       };
@@ -781,7 +796,8 @@
         close();
         // Typed something that isn't a pick: an exact name counts, an empty box clears, otherwise undo.
         const exact = gen.moves.get(Calc.toID(inp.value));
-        if (exact) set(exact.name); else if (!norm(inp.value)) set(""); else restore();
+        const ok = learnable(st());
+        if (exact && (!ok || ok.has(exact.name))) set(exact.name); else if (!norm(inp.value)) set(""); else restore();
       }, 150));
       list.addEventListener("mousedown", (e) => {
         const li = e.target.closest("li[data-i]");
