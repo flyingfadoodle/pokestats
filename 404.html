@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · PokéStats</title>
+<link rel="icon" href="/pokestats/favicon-32.png" type="image/png" sizes="32x32">
+<script>
+  // Old calculator addresses (calc/champions.html etc.) go to the calculator.
+  if (/^\/pokestats\/calc\//.test(location.pathname)) location.replace("/pokestats/calc/");
+</script>
+<style>
+  body { margin: 0; font-family: "Fira Sans", "Segoe UI", Arial, sans-serif; background: #f2f2f2; color: #212121; }
+  .topbar { background: #e3350d; border-bottom: 4px solid #b82a08; padding: 14px 20px; }
+  .topbar a { color: #fff; text-decoration: none; font-weight: 700; font-size: 26px; display: inline-flex; align-items: center; gap: 10px; }
+  .topbar img { width: 34px; height: 34px; }
+  main { max-width: 600px; margin: 60px auto; padding: 0 20px; text-align: center; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  p a { color: #3060a8; }
+</style>
+</head>
+<body>
+<div class="topbar"><a href="/pokestats/"><img src="/pokestats/logo.png" alt="">PokéStats</a></div>
+<main>
+  <h1>Page not found</h1>
+  <p>That page doesn't exist. Try the <a href="/pokestats/">Pokémon search</a> or the <a href="/pokestats/calc/">damage calculator</a>.</p>
+</main>
+</body>
+</html>
