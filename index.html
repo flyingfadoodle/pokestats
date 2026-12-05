@@ -158,7 +158,10 @@
     text-decoration: none;
     white-space: nowrap;
   }
+  .calc-btn { display: inline-flex; align-items: center; gap: 7px; }
+  .calc-btn svg { flex: none; transition: transform .15s; }
   .calc-btn:hover { border-color: var(--red); color: var(--red); }
+  .calc-btn:hover svg { transform: translateX(2px); }
 
   .tabs {
     display: flex;
@@ -336,7 +339,9 @@
     font-size: 15px;
   }
   .move.typed { grid-template-columns: minmax(0, 1fr) 62px 54px 34%; }
-  .move .mv { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The name truncates on its own, so the item icon beside it is never clipped. */
+  .move .mv { display: flex; align-items: center; min-width: 0; }
+  .move .mvn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .move .mt { line-height: 0; }
   /* The icon may overhang its row a little (negative margins) so item rows stay
      exactly as tall as move rows and the two lists line up. */
@@ -413,7 +418,7 @@
     .move, .move.typed { gap: 8px; }
     .move.typed { grid-template-columns: minmax(0, 1fr) 56px 46px 18%; }
     .move { grid-template-columns: minmax(0, 1fr) 46px 30%; }
-    .move .mv { white-space: normal; } /* stacked on phones, so long names can wrap */
+    .move .mvn { white-space: normal; } /* stacked on phones, so long names can wrap */
     .u-ih { margin-top: 18px; }
     h1 { font-size: 30px; }
     .brand { font-size: 22px; }
@@ -891,7 +896,7 @@
             const t = typed ? moveTypes[norm(name)] : null;
             return `
             <div class="move${typed ? " typed" : ""}">
-              <span class="mv" title="${esc(name)}">${typed ? "" : itemIcon(name)}${esc(name)}</span>
+              <span class="mv" title="${esc(name)}">${typed ? "" : itemIcon(name)}<span class="mvn">${esc(name)}</span></span>
               ${typed ? `<span class="mt">${t ? `<span class="mtype ${typeClass(t)}">${esc(t)}</span>` : ""}</span>` : ""}
               <span class="pct">${pct(v)}</span>
               <span class="track">${v > 0 ? `<span class="fill" style="display:block;width:${Math.min(100, v).toFixed(1)}%"></span>` : ""}</span>
@@ -925,7 +930,7 @@
         <h1>${esc(p.base)}</h1>
         <span class="types">${p.types.map((t) => `<span class="type ${typeClass(t)}">${esc(t)}</span>`).join("")}</span>
         ${p.weight > 0 ? `<span class="weight">Weight <strong>${one(p.weight)} kg</strong> (${one(p.weight * 2.20462)} lbs)</span>` : ""}
-        ${calcRoster.has(p.id) ? `<a class="calc-btn" href="calc/#a=${esc(p.id)}">Damage calc</a>` : ""}
+        ${calcRoster.has(p.id) ? `<a class="calc-btn" href="calc/#a=${esc(p.id)}">Put in damage calc<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ""}
       </div>
 
       ${forms.length > 1 ? `
