@@ -347,7 +347,7 @@
   .move-head { border-top: 0; padding: 0 0 4px; color: var(--muted); font-size: 12px; }
   .move-head .pct { font-weight: 400; }
   .move .track { height: 10px; background: #eef1f6; border-radius: 3px; overflow: hidden; }
-  .move .fill { height: 100%; background: #4a7fd0; border-radius: 3px; }
+  .move .fill { height: 100%; background: #4a7fd0; border-radius: 3px; min-width: 6px; } /* tiny shares still show as a small bar */
   .usage-empty { color: var(--muted); margin: 0; }
 
   .top {
@@ -371,7 +371,7 @@
   .toplist a:hover { text-decoration: underline; }
   .toplist .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
   .toplist .track { height: 10px; background: #eef1f6; border-radius: 3px; overflow: hidden; }
-  .toplist .fill { display: block; height: 100%; background: #4a7fd0; border-radius: 3px; }
+  .toplist .fill { display: block; height: 100%; background: #4a7fd0; border-radius: 3px; min-width: 6px; }
   @media (max-width: 680px) {
     .toplist li { grid-template-columns: 24px minmax(0, 1fr) 54px 70px; }
   }
@@ -894,7 +894,7 @@
               <span class="mv" title="${esc(name)}">${typed ? "" : itemIcon(name)}${esc(name)}</span>
               ${typed ? `<span class="mt">${t ? `<span class="mtype ${typeClass(t)}">${esc(t)}</span>` : ""}</span>` : ""}
               <span class="pct">${pct(v)}</span>
-              <span class="track"><span class="fill" style="display:block;width:${Math.min(100, v).toFixed(1)}%"></span></span>
+              <span class="track">${v > 0 ? `<span class="fill" style="display:block;width:${Math.min(100, v).toFixed(1)}%"></span>` : ""}</span>
             </div>`;
           }).join("")}`
         : `<p class="usage-empty">No ${what} recorded.</p>`;
