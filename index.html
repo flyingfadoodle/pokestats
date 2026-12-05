@@ -146,6 +146,19 @@
   .icon.none { display: inline-block; }
   .weight { color: var(--muted); font-size: 15px; }
   .weight strong { color: var(--ink); font-weight: 500; }
+  .calc-btn {
+    margin-left: auto;
+    padding: 6px 14px;
+    border: 1px solid #cfcfcf;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .calc-btn:hover { border-color: var(--red); color: var(--red); }
 
   .tabs {
     display: flex;
@@ -500,11 +513,19 @@
     .then((s) => { sprites = (s && s.have) || {}; })
     .catch(() => { sprites = {}; });
 
+  // Pokémon the damage calculator knows (Pokémon Champions), for the "Damage calc" button.
+  let calcRoster = new Set();
+  const rosterReady = fetch("data/calc-roster.json", FRESH)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((r) => { calcRoster = new Set((r && r.species) || []); })
+    .catch(() => {});
+
   Promise.all([
     fetch("data/pokedex.json", FRESH).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }),
     usageReady,
     spritesReady,
     itemIconsReady,
+    rosterReady,
   ])
     .then(([data]) => {
       dex = data.pokemon;
@@ -904,6 +925,7 @@
         <h1>${esc(p.base)}</h1>
         <span class="types">${p.types.map((t) => `<span class="type ${typeClass(t)}">${esc(t)}</span>`).join("")}</span>
         ${p.weight > 0 ? `<span class="weight">Weight <strong>${one(p.weight)} kg</strong> (${one(p.weight * 2.20462)} lbs)</span>` : ""}
+        ${calcRoster.has(p.id) ? `<a class="calc-btn" href="calc/#a=${esc(p.id)}">Damage calc</a>` : ""}
       </div>
 
       ${forms.length > 1 ? `

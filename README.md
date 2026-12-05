@@ -57,7 +57,9 @@ as `calc/engine.js`. Each Pokémon starts on Showdown's Champions VGC set when t
 (`data/calc-sets.json`), otherwise on its most used moves and item from Limitless VGC with a
 standard spread. Abilities that set weather or terrain set it automatically, and holding a Mega
 Stone turns on Mega Evolution. The move picker only offers moves the Pokémon can learn in
-Champions (`data/learnsets.json`, from Showdown's champions mod, refreshed by the weekly job).
+Champions (`data/learnsets.json`, from Showdown's champions mod, refreshed by the weekly job). Each profile has a "Damage calc" button (for Pokémon in Champions,
+listed in `data/calc-roster.json`) that opens the calculator with that form as the attacker;
+a Mega tab opens its base Pokémon holding the stone with Mega Evolution on.
 
 `node scripts/build-calc.mjs` rebuilds the engine and sets from the latest damage-calc (to pick up
 new mechanics or a new regulation). The weekly job does not run it; that's done by hand.

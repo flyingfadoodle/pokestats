@@ -54,6 +54,18 @@ fs.writeFileSync(path.join(ROOT, "calc", "engine.js"),
   fs.readFileSync(out, "utf8"));
 fs.copyFileSync(path.join(src, "LICENSE"), path.join(ROOT, "calc", "LICENSE"));
 
+// ---------- roster ----------
+// Which Pokémon the calculator knows (Champions), so profiles only offer "Damage calc" for those.
+{
+  const vm = await import("node:vm");
+  const ctx = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "calc", "engine.js"), "utf8") + ";this.Calc = Calc;", ctx);
+  const ids = [];
+  for (const s of ctx.Calc.Generations.get(0).species) ids.push(ctx.Calc.toID(s.name));
+  fs.writeFileSync(path.join(ROOT, "data", "calc-roster.json"), JSON.stringify({ source: `github.com/smogon/damage-calc @ ${commit}`, species: ids.sort() }));
+  console.log(`Calculator roster: ${ids.length} Pokémon.`);
+}
+
 // ---------- sets ----------
 const raw = fs.readFileSync(path.join(src, "src", "js", "data", "sets", "champions.js"), "utf8");
 const setdex = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));

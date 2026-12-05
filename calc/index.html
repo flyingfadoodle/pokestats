@@ -453,12 +453,38 @@
     for (const n of gen.natures) natures.push(n);
     natures.sort((a, b) => a.name.localeCompare(b.name));
 
-    // Start on the two most used Pokémon right now.
-    const top = topSpecies(2);
-    state.sides.a = defaultState(top[0] || "Incineroar");
-    state.sides.d = defaultState(top[1] || "Garchomp");
+    // Start on the two most used Pokémon right now, or on the Pokémon a profile sent here
+    // (calc/#a=<id>) against the most used one.
+    const sent = fromProfile();
+    const top = topSpecies(3).filter((n) => !sent || n !== sent.species);
+    state.sides.a = sent || defaultState(top[0] || "Incineroar");
+    state.sides.d = defaultState((sent ? top[0] : top[1]) || "Garchomp");
     build();
   }).catch((e) => { main.innerHTML = `<div class="loading">Couldn't load the calculator: ${esc(e.message)}</div>`; });
+
+  // A profile's "Damage calc" button links to calc/#a=<id>, the id of the form tab it was on.
+  // A Mega becomes its base Pokémon holding the stone with Mega Evolution on, as in battle.
+  function fromProfile() {
+    const m = /(?:^#|&)a=([a-z0-9]+)/.exec(location.hash);
+    if (!m) return null;
+    history.replaceState(null, "", location.pathname + location.search); // just a hand-off, not a link to keep
+    const sp = gen.species.get(m[1]);
+    if (!sp) return null;
+    const base = sp.baseSpecies;
+    if (base) {
+      for (const it of gen.items) {
+        if (it.megaStone && it.megaStone[base] === sp.name) {
+          const st = defaultState(base);
+          const list = sets[base] || [];
+          const i = list.findIndex((x) => x.item === it.name); // prefer a preset built around this stone
+          if (i >= 0) { applySet(st, list[i]); st.set = i; } else { st.item = it.name; st.set = -1; }
+          st.mega = true;
+          return st;
+        }
+      }
+    }
+    return defaultState(sp.name);
+  }
 
   function topSpecies(n) {
     if (!usage) return [];
