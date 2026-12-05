@@ -173,6 +173,7 @@
 
   .moves { display: grid; gap: 6px; margin-top: 12px; }
   .moves .mvin { position: relative; }
+  .moves .mvin .mvtype[hidden] { display: none; }
   .moves .mvin .mvtype { position: absolute; left: 7px; top: 8px; min-width: 58px; pointer-events: none; }
   .moves .mvin .mvtype:not([hidden]) + input { padding-left: 72px; }
   .mvsuggest li.mvrow { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto 46px; gap: 8px; padding: 5px 10px; }
@@ -615,7 +616,7 @@
     const mv = m && gen.moves.get(Calc.toID(m));
     return `<div class="mvin">
       <span class="type sm mvtype ${mv ? typeClass(mv.type) : ""}" ${mv ? "" : "hidden"}>${mv ? esc(mv.type) : ""}</span>
-      <input type="text" class="move" data-i="${i}" value="${esc(m)}" placeholder="Move ${i + 1}" spellcheck="false" autocomplete="off" aria-label="Move ${i + 1}">
+      <input type="text" class="move" data-i="${i}" value="${esc(m)}" placeholder="Add a move" spellcheck="false" autocomplete="off" aria-label="Move ${i + 1}">
       <ul class="suggest mvsuggest" hidden></ul>
     </div>`;
   }
