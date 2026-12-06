@@ -70,6 +70,7 @@
     padding: 9px 2px;
   }
   .navlink:hover { text-decoration: underline; }
+  .navlinks { display: flex; gap: 20px; }
 
   /* ---------- search ---------- */
   .search {
@@ -422,7 +423,7 @@
     .u-ih { margin-top: 18px; }
     h1 { font-size: 30px; }
     .brand { font-size: 22px; }
-    .navlink { order: 2; margin-left: auto; }
+    .navlinks { order: 2; margin-left: auto; gap: 14px; }
     .search { order: 3; flex-basis: 100%; }
   }
 </style>
@@ -443,7 +444,7 @@
         <ul class="suggest" id="suggest" role="listbox" hidden></ul>
       </div>
     </form>
-    <a class="navlink" href="calc/">Damage calc</a>
+    <nav class="navlinks"><a class="navlink" href="calc/">Damage calc</a><a class="navlink" href="quiz/">Quiz</a></nav>
   </div>
 </header>
 

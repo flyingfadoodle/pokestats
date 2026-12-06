@@ -63,3 +63,14 @@ a Mega tab opens its base Pokémon holding the stone with Mega Evolution on.
 
 `node scripts/build-calc.mjs` rebuilds the engine and sets from the latest damage-calc (to pick up
 new mechanics or a new regulation). The weekly job does not run it; that's done by hand.
+
+## Quiz
+
+`quiz/` holds the quizzes, linked from the header: Speed duel (with Tailwind, Trick Room, Choice
+Scarf, paralysis, stat drops and weather speed abilities), Speed tiers, Mega Speed, Base stats,
+Does it KO?, Can it learn it? and Usage, plus a Mixed mode where you choose which kinds appear,
+and flashcard decks (progress kept in the browser). Questions draw on the current top 20 / top 50
+Pokémon by usage, or everything in Champions. Speed and damage use the same engine and starting
+sets as the damage calculator, so the answers match it. Each question is staged on a battlefield
+scene with sprites, items, and animated weather, terrain, Trick Room and Tailwind.
+
