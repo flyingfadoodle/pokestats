@@ -66,11 +66,13 @@ new mechanics or a new regulation). The weekly job does not run it; that's done 
 
 ## Quiz
 
-`quiz/` holds the quizzes, linked from the header: Speed duel (with Tailwind, Trick Room, Choice
-Scarf, paralysis, stat drops and weather speed abilities), Speed tiers, Mega Speed, Base stats,
-Does it KO?, Can it learn it? and Usage, plus a Mixed mode where you choose which kinds appear,
-and flashcard decks (progress kept in the browser). Questions draw on the current top 20 / top 50
-Pokémon by usage, or everything in Champions. Speed and damage use the same engine and starting
-sets as the damage calculator, so the answers match it. Each question is staged on a battlefield
-scene with sprites, items, and animated weather, terrain, Trick Room and Tailwind.
-
+`quiz/` holds the quizzes, linked from the header: Speed duel (Tailwind, Trick Room, Choice Scarf,
+paralysis, stat stages and weather speed abilities), Speed tiers (rank five by base Speed on a
+draggable ladder; ties count either way), Mega Speed, Base stats (multiple choice), Does it KO?
+(clear yes/no cases only, in singles and doubles, with spread moves) and Can it learn it?, plus
+a Mixed quiz where you choose which kinds appear, and flashcard decks (progress kept in the
+browser). Questions draw on the current top 20 / top 50 Pokémon by usage, or everything in
+Champions. Speed and damage use the same engine and starting sets as the damage calculator, so
+answers match it. Speed and damage questions are staged on a singles or doubles battlefield with
+sprites, held items, the move and its targets, and animated weather, terrain, Trick Room and
+Tailwind; Mega Speed has its own reveal.

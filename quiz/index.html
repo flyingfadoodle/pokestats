@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz · PokéStats</title>
-<meta name="description" content="Pokémon Champions VGC quizzes: speed, damage, movepools and usage.">
+<meta name="description" content="Pokémon Champions VGC quizzes: speed, damage and movepools.">
 <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="../favicon-16.png" type="image/png" sizes="16x16">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -34,36 +34,65 @@
   .nav a.cur { box-shadow: inset 0 -2px 0 #fff; }
 
   main { max-width: 1100px; margin: 0 auto; padding: 22px 20px 40px; }
-  h1, h2, .cond { font-family: "Fira Sans Condensed", "Fira Sans", sans-serif; }
+  h1, h2 { font-family: "Fira Sans Condensed", "Fira Sans", sans-serif; }
   h1 { font-size: 34px; line-height: 1.1; margin: 0 0 4px; }
   .sub { color: var(--muted); margin: 0 0 18px; }
   .loading { padding: 40px 0; color: var(--muted); }
 
   /* ---------- home ---------- */
-  .settings { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; margin-bottom: 18px; }
+  .settings { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; margin-bottom: 16px; }
   .settings .grp { display: flex; align-items: center; gap: 10px; }
   .settings .lbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
   .seg { display: inline-flex; border: 1px solid #cfcfcf; border-radius: 6px; overflow: hidden; background: #fff; }
   .seg button { border: 0; background: none; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted); }
   .seg button + button { border-left: 1px solid #cfcfcf; }
   .seg button[aria-pressed="true"] { background: var(--red); color: #fff; }
-  .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+
+  /* Mixed: a hero panel with a toggle tile per question type */
+  .hero {
+    position: relative; overflow: hidden; border-radius: 14px; padding: 22px 22px 20px; color: #fff; margin-bottom: 26px;
+    background: radial-gradient(ellipse at 85% 120%, rgba(255,255,255,.18), transparent 50%), linear-gradient(120deg, #c4290b 0%, #e3350d 45%, #f0682d 100%);
+    box-shadow: 0 8px 24px rgba(227,53,13,.25);
+  }
+  .hero::after { /* faint pokéball watermark */
+    content: ""; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; border-radius: 50%;
+    border: 26px solid rgba(255,255,255,.08);
+    background: linear-gradient(transparent 46%, rgba(255,255,255,.08) 46% 54%, transparent 54%);
+  }
+  .hero h2 { margin: 0; font-size: 30px; line-height: 1.1; }
+  .hero p { margin: 4px 0 16px; opacity: .92; max-width: 560px; }
+  .toggles { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .tog {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 9px; cursor: pointer;
+    background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.35); border-radius: 10px; color: #fff; font-weight: 600; font-size: 13px; text-align: center;
+    transition: background .15s, border-color .15s, transform .15s;
+  }
+  .tog:hover { transform: translateY(-2px); }
+  .tog .ic { height: 44px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+  .tog .ic img { height: 44px; width: auto; }
+  .tog .ic img.it { height: 24px; align-self: center; }
+  .tog .ck { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; color: transparent; }
+  .tog[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
+  .tog[aria-pressed="true"] .ck { background: var(--good); border-color: var(--good); color: #fff; }
+  .tog[aria-pressed="false"] .ic { opacity: .55; filter: grayscale(.6); }
+  .hero-go { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
+  .hero-go .go { background: #fff; color: var(--red); font-size: 17px; padding: 0 26px; }
+  .hero-go .go:hover { background: #ffe9e3; }
+  .hero-go span { opacity: .9; font-size: 14px; }
+
+  .section-h { margin: 0 0 10px; font-size: 22px; }
+  .modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 26px; }
   .mode {
-    position: relative; display: flex; flex-direction: column; gap: 6px; text-align: left; cursor: pointer;
-    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; min-height: 150px;
+    display: flex; flex-direction: column; gap: 4px; text-align: left; cursor: pointer;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px;
     transition: border-color .15s, transform .15s, box-shadow .15s;
   }
   .mode:hover { border-color: var(--red); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
-  .mode .art { height: 52px; display: flex; align-items: flex-end; gap: 4px; margin-bottom: 4px; }
-  .mode .art img { height: 52px; width: auto; }
-  .mode .art .it { height: 30px; align-self: center; }
-  .mode h2 { margin: 0; font-size: 21px; }
-  .mode p { margin: 0; color: var(--muted); font-size: 14px; }
-  .mode.mixed { border: 2px solid var(--red); }
-  .mixed-types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .tchip { border: 1px solid #cfcfcf; background: #fff; border-radius: 999px; padding: 3px 11px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
-  .tchip[aria-pressed="true"] { background: var(--red); border-color: var(--red-dark); color: #fff; }
-  .section-h { margin: 26px 0 10px; font-size: 22px; }
+  .mode .art { height: 48px; display: flex; align-items: flex-end; gap: 4px; margin-bottom: 4px; }
+  .mode .art img { height: 48px; width: auto; }
+  .mode .art .it { height: 26px; align-self: center; }
+  .mode h3 { margin: 0; font-family: "Fira Sans Condensed", "Fira Sans", sans-serif; font-size: 19px; }
+  .mode p { margin: 0; color: var(--muted); font-size: 13px; }
 
   /* ---------- session ---------- */
   .bar { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -80,7 +109,7 @@
   .qbody { padding: 16px 18px 18px; }
   .prompt { font-size: 20px; font-weight: 700; margin: 2px 0 14px; line-height: 1.3; }
   .prompt small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 3px; }
-  .answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
   .ans {
     display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; text-align: left; cursor: pointer;
     background: #fff; border: 2px solid #dcdcdc; border-radius: 8px; font-weight: 600; font-size: 16px;
@@ -90,17 +119,14 @@
   .ans:disabled { cursor: default; }
   .ans .k { flex: none; width: 22px; height: 22px; border-radius: 5px; background: #f0f0f0; color: var(--muted); font-size: 12px; display: flex; align-items: center; justify-content: center; }
   .ans img.spr { width: 48px; height: 48px; margin: -6px 0; }
-  .ans img.itm { width: 28px; height: 28px; object-fit: contain; }
-  .ans img.itm.png { image-rendering: pixelated; }
+  .ans.big { justify-content: center; font-size: 22px; min-height: 60px; position: relative; }
+  .ans.big .k { position: absolute; left: 10px; }
   .ans.right { border-color: var(--good); background: var(--good-bg); }
   .ans.wrong { border-color: var(--bad); background: var(--bad-bg); }
   .ans.dim { opacity: .55; }
-  .numrow { display: flex; gap: 10px; max-width: 420px; }
-  .numrow input { flex: 1; height: 48px; border: 2px solid #dcdcdc; border-radius: 8px; padding: 0 14px; font-size: 22px; font-weight: 700; }
-  .numrow input:focus { outline: none; border-color: var(--red); }
   .go { border: 0; background: var(--red); color: #fff; border-radius: 8px; padding: 0 20px; font-weight: 700; font-size: 16px; cursor: pointer; min-height: 48px; }
   .go:hover { background: var(--red-dark); }
-  .go:disabled { background: #d6d6d6; cursor: default; }
+  .go:disabled { background: #d6d6d6; color: #fff; cursor: default; }
   .feedback { margin-top: 14px; padding: 12px 14px; border-radius: 8px; display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
   .feedback.right { background: var(--good-bg); }
   .feedback.wrong { background: var(--bad-bg); }
@@ -114,19 +140,49 @@
   .feedback .go { margin-left: auto; align-self: center; }
   .kbd { font-size: 12px; color: var(--faint); margin-top: 10px; }
 
-  /* tier sort */
-  .tiers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-  .tier { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px 8px; background: #fff; border: 2px solid #dcdcdc; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; text-align: center; }
-  .tier:hover:not(:disabled) { border-color: var(--red); }
-  .tier img { width: 72px; height: 72px; }
-  .tier .ord { position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--red); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; }
-  .tier .spd { font-size: 13px; color: var(--muted); font-weight: 500; }
-  .tier.right { border-color: var(--good); background: var(--good-bg); }
-  .tier.wrong { border-color: var(--bad); background: var(--bad-bg); }
-  .tier-actions { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+  /* ---------- speed tiers: pick, then drag to reorder ---------- */
+  .tierwrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+  .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; background: #fff; border: 2px solid #dcdcdc; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 13px; text-align: center; transition: border-color .12s; }
+  .tile:hover:not(:disabled) { border-color: var(--red); }
+  .tile img { width: 64px; height: 64px; transition: opacity .12s; }
+  .tile.on { border-color: var(--red); background: #fff7f5; }
+  .tile.on img { opacity: .45; }
+  .tile .ord { position: absolute; top: 5px; left: 5px; width: 24px; height: 24px; border-radius: 50%; background: var(--red); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .tile:disabled { cursor: default; }
+  .ladder { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; }
+  .ranks { display: flex; flex-direction: column; gap: 8px; }
+  .ranks div { height: 56px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 8px; background: #f3f3f3; font-weight: 700; font-size: 18px; color: var(--muted); line-height: 1.1; }
+  .ranks div small { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+  .order { display: flex; flex-direction: column; gap: 8px; position: relative; touch-action: none; }
+  .slot { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 6px; border-radius: 8px; background: #fff; border: 2px solid #dcdcdc; font-weight: 600; user-select: none; -webkit-user-select: none; }
+  .slot.empty { border-style: dashed; background: transparent; color: var(--faint); font-weight: 500; font-size: 13px; justify-content: center; }
+  .slot.filled { cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .slot.dragging { cursor: grabbing; position: relative; z-index: 5; box-shadow: 0 8px 20px rgba(0,0,0,.18); border-color: var(--red); }
+  .slot img { width: 48px; height: 48px; pointer-events: none; }
+  .slot .grip { color: #b8b8b8; font-size: 18px; letter-spacing: -2px; }
+  .slot .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot .bs { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .slot .rm { border: 0; background: none; color: var(--faint); font-size: 22px; cursor: pointer; padding: 0 4px; line-height: 1; }
+  .slot .rm:hover { color: var(--bad); }
+  .slot.right { border-color: var(--good); background: var(--good-bg); cursor: default; }
+  .slot.wrong { border-color: var(--bad); background: var(--bad-bg); cursor: default; }
+  .tier-actions { display: flex; gap: 12px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+  .tier-actions .kbd { margin: 0; }
 
-  /* stat line after base stat questions */
-  .statline { display: grid; grid-template-columns: 64px 34px 1fr; gap: 3px 8px; align-items: center; font-size: 13px; min-width: 240px; }
+  /* simple stage: plain backdrop, big sprite (base stats, can it learn it) */
+  .stage { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 22px 18px; background: linear-gradient(180deg, #f7f9fc, #eef2f7); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .stage img.spr { width: 128px; height: 128px; display: block; margin: 0 auto; filter: drop-shadow(0 6px 4px rgba(0,0,0,.12)); }
+  .stage .who { font-family: "Fira Sans Condensed", "Fira Sans", sans-serif; font-size: 24px; font-weight: 700; text-align: center; }
+  .stage .types { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
+  .stage .ask { font-size: 30px; font-weight: 700; color: var(--faint); }
+  .movepill { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 24px; border-radius: 12px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.35); box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  .movepill b { font-family: "Fira Sans Condensed", "Fira Sans", sans-serif; font-size: 26px; }
+  .movepill span { font-size: 12px; font-weight: 600; opacity: .95; text-transform: uppercase; letter-spacing: .5px; }
+  .statask { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 150px; }
+  .statask .lab { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .statask .q { font-family: "Fira Sans Condensed", "Fira Sans", sans-serif; font-size: 60px; font-weight: 700; line-height: 1; color: #c9ced6; }
+  .statline { display: grid; grid-template-columns: 64px 34px 1fr; gap: 3px 8px; align-items: center; font-size: 13px; min-width: 240px; margin-top: 6px; }
   .statline .sb { height: 8px; border-radius: 4px; }
   .statline .hl { font-weight: 700; color: var(--ink); }
 
@@ -137,7 +193,7 @@
   .results .row { display: flex; justify-content: center; gap: 12px; margin-top: 18px; }
 
   /* flashcards */
-  .decks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }
+  .decks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
   .deck { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
   .deck:hover { border-color: var(--red); }
   .deck b { display: block; font-size: 16px; }
@@ -152,7 +208,6 @@
   .face img.spr { width: 120px; height: 120px; }
   .face .q { font-size: 20px; font-weight: 700; }
   .face .a { font-family: "Fira Sans Condensed", "Fira Sans", sans-serif; font-size: 44px; font-weight: 700; line-height: 1.05; }
-  .face .a.sm { font-size: 24px; }
   .face .note { color: var(--muted); font-size: 14px; }
   .face .hint { color: var(--faint); font-size: 12px; position: absolute; bottom: 12px; }
   .flash-actions { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
@@ -162,43 +217,48 @@
   .flash-actions .knew:hover { background: #256f31; }
 
   /* ---------- the battlefield ---------- */
-  .scene {
-    position: relative; aspect-ratio: 16 / 7.2; min-height: 230px; max-height: 380px; width: 100%; overflow: hidden;
-    background: linear-gradient(#a9d8f5 0%, #d5ecf9 46%, #cfe6c8 46.2%, #b9d7a6 100%);
-    --ground: #b9d7a6; --ground2: #a6c991;
-  }
-  .scene .sky { position: absolute; inset: 0 0 54% 0; }
-  .scene .ground { position: absolute; inset: 46% 0 0 0; background: linear-gradient(var(--ground), var(--ground2)); }
-  .scene .ground::before { /* faint field stripes for depth */
-    content: ""; position: absolute; inset: 0;
-    background: repeating-linear-gradient(180deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px);
-  }
+  .scene { position: relative; aspect-ratio: 16 / 7.4; min-height: 240px; max-height: 400px; width: 100%; overflow: hidden; background: #cfe6c8; --ground: #b9d7a6; --ground2: #a6c991; --sky1: #a9d8f5; --sky2: #d5ecf9; }
+  .scene .sky { position: absolute; inset: 0 0 54% 0; background: linear-gradient(var(--sky1), var(--sky2)); }
+  .scene .ground { position: absolute; inset: 46% 0 0 0; background: linear-gradient(var(--ground), var(--ground2)); overflow: hidden; }
+  .scene .ground::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(255,255,255,.07) 0 14px, transparent 14px 34px); }
   .plat { position: absolute; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.55), rgba(255,255,255,.18) 55%, rgba(0,0,0,.10) 72%, transparent 74%); }
   .plat.far { right: 9%; top: 48%; width: 30%; height: 15%; }
   .plat.near { left: 4%; bottom: 3%; width: 38%; height: 20%; }
-  .mon { position: absolute; z-index: 3; image-rendering: auto; filter: drop-shadow(0 4px 2px rgba(0,0,0,.18)); }
-  .mon.far { right: 15%; top: 13%; height: 46%; }
-  .mon.near { left: 11%; bottom: 8%; height: 58%; transform: scaleX(-1); }
+  .doubles .plat.far { right: 3%; width: 48%; }
+  .doubles .plat.near { left: 1%; width: 56%; }
+  .mon { position: absolute; z-index: 3; filter: drop-shadow(0 4px 2px rgba(0,0,0,.18)); }
+  .mon.far0 { right: 15%; top: 13%; height: 46%; }
+  .mon.near0 { left: 11%; bottom: 8%; height: 58%; transform: scaleX(-1); }
+  .doubles .mon.far0 { right: 29%; top: 17%; height: 38%; }
+  .doubles .mon.far1 { right: 6%; top: 12%; height: 38%; }
+  .doubles .mon.near0 { left: 4%; bottom: 7%; height: 48%; }
+  .doubles .mon.near1 { left: 28%; bottom: 10%; height: 42%; transform: scaleX(-1); }
+  .mon.partner { opacity: .85; }
   .mon.enter { animation: monIn .45s ease-out both; }
-  .mon.near.enter { animation-name: monInNear; }
-  @keyframes monIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
-  @keyframes monInNear { from { opacity: 0; transform: scaleX(-1) translateX(30px); } to { opacity: 1; transform: scaleX(-1); } }
+  .mon.near0.enter, .mon.near1.enter { animation-name: monInNear; }
+  @keyframes monIn { from { opacity: 0; transform: translateX(30px); } }
+  @keyframes monInNear { from { opacity: 0; transform: scaleX(-1) translateX(30px); } to { transform: scaleX(-1); } }
   .mon.hit { animation: hit .5s ease-in-out; }
-  @keyframes hit { 0%,100% { opacity: 1; } 20%, 60% { opacity: .2; } 40%, 80% { opacity: 1; } }
-  .mon.faint { transition: transform .5s ease-in, opacity .5s ease-in; transform: translateY(40%); opacity: 0; }
+  @keyframes hit { 0%,100% { opacity: 1; } 20%, 60% { opacity: .15; } 40%, 80% { opacity: 1; } }
+  .mon.faint { transition: transform .5s ease-in, opacity .5s ease-in; opacity: 0 !important; transform: translateY(40%); }
   .mon.mega-glow { filter: drop-shadow(0 0 6px rgba(255,120,220,.9)) drop-shadow(0 4px 2px rgba(0,0,0,.18)); }
+  .reticle { position: absolute; z-index: 4; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35); pointer-events: none; animation: ret 1.2s ease-in-out infinite alternate; }
+  .reticle::before, .reticle::after { content: ""; position: absolute; background: #fff; }
+  .reticle::before { left: 50%; top: -9px; bottom: -9px; width: 3px; margin-left: -1.5px; }
+  .reticle::after { top: 50%; left: -9px; right: -9px; height: 3px; margin-top: -1.5px; }
+  @keyframes ret { to { transform: scale(.82); } }
 
-  .hud {
-    position: absolute; z-index: 5; min-width: 180px; max-width: 46%; padding: 6px 10px 7px; border-radius: 8px;
-    background: rgba(255,255,255,.93); border: 1px solid rgba(0,0,0,.12); box-shadow: 0 2px 6px rgba(0,0,0,.12); font-size: 13px;
-  }
-  .hud.far { left: 3%; top: 6%; }
-  .hud.near { right: 3%; bottom: 7%; }
+  .huds { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 4px; max-width: 46%; }
+  .huds.far { left: 2.5%; top: 5%; }
+  .huds.near { right: 2.5%; bottom: 6%; align-items: flex-end; }
+  .hud { min-width: 170px; padding: 5px 10px 6px; border-radius: 8px; background: rgba(255,255,255,.93); border: 1px solid rgba(0,0,0,.12); box-shadow: 0 2px 6px rgba(0,0,0,.12); font-size: 13px; }
+  .hud.partner { opacity: .82; }
   .hud .nm { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; }
   .hud .nm img { width: 22px; height: 22px; object-fit: contain; }
   .hud .nm img.png { image-rendering: pixelated; }
   .hud .megab { font-size: 10px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #f06, #a0f); border-radius: 4px; padding: 0 4px; }
-  .hud .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .hud .tgt { font-size: 10px; font-weight: 700; color: #fff; background: var(--red); border-radius: 4px; padding: 0 4px; }
+  .hud .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
   .hud .chip { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 4px; background: #eceff3; color: #445; white-space: nowrap; }
   .hud .chip.down { background: #e3ecfb; color: #2a5ab8; }
   .hud .chip.up { background: #fde7e3; color: #c0391b; }
@@ -206,95 +266,144 @@
   .hud .chip.tw { background: #d8f3ff; color: #0a6e99; }
   .hud .spd { margin-top: 3px; font-size: 12px; color: var(--muted); }
   .hud .spd b { color: var(--ink); font-size: 14px; }
-  .hp { margin-top: 5px; display: flex; align-items: center; gap: 6px; }
-  .hp .l { font-size: 10px; font-weight: 700; color: #b8860b; background: #3b3b3b; border-radius: 3px; padding: 0 3px; }
+  .doubles .hud { min-width: 150px; padding: 3px 8px 4px; }
+  .doubles .hud .nm { font-size: 13px; }
+  .hp { margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+  .hp .l { font-size: 10px; font-weight: 700; color: #f2c14e; background: #3b3b3b; border-radius: 3px; padding: 0 3px; }
   .hp .t { position: relative; flex: 1; height: 8px; background: #555; border-radius: 4px; overflow: hidden; }
   .hp .t i { position: absolute; inset: 0 auto 0 0; width: 100%; background: #4cd964; transition: width 1s ease-out, background .3s; }
   .hp .t i.mid { background: #f7c948; }
   .hp .t i.low { background: #ef5350; }
-  .hp .t s { position: absolute; top: 0; bottom: 0; background: rgba(76,217,100,.45); text-decoration: none; transition: left 1s ease-out, width 1s ease-out; }
   .hp .pc { font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); min-width: 32px; text-align: right; }
 
-  .textbox {
-    position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); bottom: 4%; max-width: 70%;
-    background: rgba(32,32,40,.86); color: #fff; border-radius: 8px; padding: 6px 14px; font-weight: 600; font-size: 14px; white-space: nowrap;
-    border: 2px solid rgba(255,255,255,.35);
-  }
-  .fieldtags { position: absolute; z-index: 6; right: 2%; top: 4%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .textbox { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); bottom: 4%; max-width: 70%; background: rgba(32,32,40,.86); color: #fff; border-radius: 8px; padding: 6px 14px; font-weight: 600; font-size: 14px; white-space: nowrap; border: 2px solid rgba(255,255,255,.35); }
+  .fieldtags { position: absolute; z-index: 8; right: 2%; top: 4%; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   .fieldtags span { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; letter-spacing: .3px; }
   .vs { position: absolute; z-index: 4; left: 50%; top: 44%; transform: translate(-50%, -50%); font-family: "Fira Sans Condensed", sans-serif; font-weight: 700; font-size: 34px; color: rgba(255,255,255,.85); text-shadow: 0 2px 6px rgba(0,0,0,.35); font-style: italic; }
-  .movebanner { position: absolute; z-index: 6; left: 50%; top: 40%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.95); border-radius: 8px; padding: 6px 14px; box-shadow: 0 3px 10px rgba(0,0,0,.2); font-weight: 700; font-size: 18px; white-space: nowrap; }
-  .megaarrow { position: absolute; z-index: 4; left: 50%; top: 46%; transform: translate(-50%, -50%); font-size: 40px; color: #c03ad8; text-shadow: 0 2px 6px rgba(255,255,255,.8); }
-  .megaarrow small { display: block; text-align: center; font-size: 12px; font-weight: 700; color: #7a1e8c; }
+  /* the move being used: a big type-colored card plus arrows to its targets */
+  .movecard { position: absolute; z-index: 7; left: 50%; top: 5%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 6px 18px 7px; border-radius: 10px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); box-shadow: 0 4px 14px rgba(0,0,0,.25); border: 2px solid rgba(255,255,255,.8); white-space: nowrap; animation: pop .35s ease-out both; }
+  .movecard .by { font-size: 11px; font-weight: 600; opacity: .95; }
+  .movecard b { font-family: "Fira Sans Condensed", sans-serif; font-size: 26px; line-height: 1.05; letter-spacing: .3px; }
+  .movecard .meta { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; opacity: .95; }
+  @keyframes pop { from { transform: translateX(-50%) scale(.6); opacity: 0; } }
+  .arrows { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
+  .arrows path.ln { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 8; animation: dash .9s linear infinite; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+  .arrows.fired path.ln { stroke-dasharray: none; animation: none; }
+  @keyframes dash { to { stroke-dashoffset: -18; } } /* exactly one dash period, so it loops seamlessly */
 
-  /* weather */
+  /* weather (each loop moves its pattern by exactly one tile, so it never visibly restarts) */
   .fx { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-  .w-sun .sky { background: radial-gradient(circle at 12% 0%, rgba(255,236,150,.95), rgba(255,210,90,.35) 30%, transparent 55%); }
-  .w-sun { background: linear-gradient(#ffd27a 0%, #ffe8b0 46%, #cfe6c8 46.2%, #b9d7a6 100%); }
-  .w-sun .fx { background: repeating-conic-gradient(from 200deg at 10% -8%, rgba(255,240,180,.22) 0 4deg, transparent 4deg 13deg); animation: sunpulse 4s ease-in-out infinite; }
-  @keyframes sunpulse { 50% { opacity: .55; } }
-  .w-rain { background: linear-gradient(#7d8fa3 0%, #a7b6c4 46%, #a9c4a0 46.2%, #8fb084 100%); }
-  .w-rain .fx { background-image: repeating-linear-gradient(105deg, transparent 0 18px, rgba(220,235,255,.55) 18px 19px, transparent 19px 40px); background-size: 200px 200px; animation: rain .45s linear infinite; }
-  @keyframes rain { to { background-position: -60px 200px; } }
-  .w-sand { background: linear-gradient(#d9b77a 0%, #e8cf9f 46%, #d8c08a 46.2%, #c4a96f 100%); }
-  .w-sand .fx { background-image: repeating-linear-gradient(170deg, transparent 0 22px, rgba(170,120,50,.25) 22px 24px, transparent 24px 60px); background-size: 300px 300px; animation: sand .8s linear infinite; }
-  @keyframes sand { to { background-position: 300px 40px; } }
-  .w-snow { background: linear-gradient(#c9d9e8 0%, #e8f0f7 46%, #eef3f6 46.2%, #dde7ee 100%); --ground: #eef3f6; --ground2: #dbe5ec; }
+  .w-sun { --sky1: #ffc864; --sky2: #ffe8b0; }
+  .w-sun .sky::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 12% 0%, rgba(255,250,200,.95), rgba(255,220,110,.35) 30%, transparent 55%); }
+  .w-sun .fx { background: repeating-conic-gradient(from 200deg at 10% -8%, rgba(255,240,180,.22) 0 4deg, transparent 4deg 13deg); animation: sunpulse 4s ease-in-out infinite alternate; }
+  @keyframes sunpulse { to { opacity: .5; } }
+  .w-rain { --sky1: #7d8fa3; --sky2: #a7b6c4; --ground: #a9c4a0; --ground2: #8fb084; }
+  .w-rain .fx { background-image: repeating-linear-gradient(105deg, transparent 0 18px, rgba(220,235,255,.55) 18px 19px, transparent 19px 40px); background-size: 200px 200px; animation: rain .5s linear infinite; }
+  @keyframes rain { to { background-position: -200px 200px; } }
+  .w-sand { --sky1: #d9b77a; --sky2: #e8cf9f; --ground: #d8c08a; --ground2: #c4a96f; }
+  .w-sand .fx { background-image: repeating-linear-gradient(170deg, transparent 0 22px, rgba(170,120,50,.25) 22px 24px, transparent 24px 60px); background-size: 300px 300px; animation: sand .9s linear infinite; }
+  @keyframes sand { to { background-position: 300px 0; } }
+  .w-snow { --sky1: #c9d9e8; --sky2: #e8f0f7; --ground: #eef3f6; --ground2: #dbe5ec; }
   .w-snow .fx { background-image: radial-gradient(circle, #fff 1.6px, transparent 2.4px), radial-gradient(circle, rgba(255,255,255,.8) 1.1px, transparent 1.8px); background-size: 60px 60px, 37px 37px; animation: snow 3s linear infinite; }
-  @keyframes snow { to { background-position: 30px 60px, -20px 74px; } }
-  /* terrain: recolors the field */
+  @keyframes snow { to { background-position: 0 60px, 0 74px; } }
+  /* terrain recolors the field; its effects loop seamlessly */
   .t-grassy { --ground: #7ccf5b; --ground2: #4fa83a; }
-  .t-grassy .ground::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(ellipse 3px 8px at 50% 100%, rgba(30,110,20,.55) 60%, transparent 62%); background-size: 22px 16px; }
+  .t-grassy .ground::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(ellipse 3px 8px at 50% 100%, rgba(30,110,20,.55) 60%, transparent 62%); background-size: 22px 16px; animation: sway 2.4s ease-in-out infinite alternate; }
+  @keyframes sway { to { background-position: 4px 0; } }
   .t-electric { --ground: #f4e36a; --ground2: #d9bf2c; }
-  .t-electric .ground::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 0 30%, rgba(255,255,255,.75) 31%, transparent 33% 62%, rgba(255,255,255,.6) 63%, transparent 65%); animation: zap 1.1s steps(2) infinite; }
-  @keyframes zap { 50% { opacity: 0; } }
+  .t-electric .ground::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(115deg, transparent 0 46%, rgba(255,255,255,.85) 48%, transparent 50%); background-size: 160px 100%; animation: zap 1.6s linear infinite; }
+  @keyframes zap { to { background-position: 160px 0; } }
   .t-psychic { --ground: #e6a5d8; --ground2: #c97ac0; }
-  .t-psychic .ground::after { content: ""; position: absolute; inset: 0; background: repeating-radial-gradient(ellipse at 50% 60%, rgba(255,255,255,.18) 0 6px, transparent 6px 22px); animation: psy 3s linear infinite; }
-  @keyframes psy { to { transform: scale(1.15); opacity: .6; } }
+  .t-psychic .ground::after { content: ""; position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.2) 0 2px, transparent 2px 28px); background-size: 28px 100%; animation: psy 2.4s linear infinite; }
+  @keyframes psy { to { background-position: 28px 0; } }
   .t-misty { --ground: #f7d2e4; --ground2: #e7b6cf; }
   .t-misty .ground::after { content: ""; position: absolute; inset: -10% -20%; background: radial-gradient(ellipse at 30% 40%, rgba(255,255,255,.7), transparent 40%), radial-gradient(ellipse at 75% 60%, rgba(255,255,255,.6), transparent 45%); animation: mist 6s ease-in-out infinite alternate; }
   @keyframes mist { to { transform: translateX(8%); } }
-  /* Trick Room: a translucent purple box over the field */
-  .trickroom { position: absolute; inset: 6% 4% 2% 4%; z-index: 4; pointer-events: none; border: 2px solid rgba(190,120,255,.7); border-radius: 6px;
-    background: linear-gradient(rgba(150,80,230,.14), rgba(150,80,230,.22)),
-      repeating-linear-gradient(90deg, rgba(200,150,255,.35) 0 1px, transparent 1px 44px),
-      repeating-linear-gradient(0deg, rgba(200,150,255,.35) 0 1px, transparent 1px 44px);
-    animation: tr 4s ease-in-out infinite; }
-  @keyframes tr { 50% { box-shadow: inset 0 0 30px rgba(190,120,255,.5); } }
-  /* Tailwind: streaks blowing across one side */
+  /* Trick Room: the arena turns dusk purple and a sheen slides across it */
+  .trick { --sky1: #4b2a7b; --sky2: #9a6ccf; --ground: #7d5aa6; --ground2: #5b3d84; }
+  .trick .fx::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 0 40%, rgba(255,230,255,.3) 47%, rgba(255,255,255,.08) 52%, transparent 60%); background-size: 200% 100%; animation: sheen 3.5s linear infinite; }
+  @keyframes sheen { from { background-position: 200% 0; } to { background-position: 0 0; } }
+  .trick .vs { color: rgba(255,230,255,.9); }
+  .fieldtags span.tr { background: #8e44ad; }
+  /* Tailwind: streaks blowing across one side (each streak leaves before it restarts) */
   .tailwind { position: absolute; z-index: 2; pointer-events: none; overflow: hidden; }
   .tailwind.near { left: 0; bottom: 0; width: 60%; height: 60%; }
   .tailwind.far { right: 0; top: 8%; width: 60%; height: 55%; }
   .tailwind i { position: absolute; height: 2px; width: 34%; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent); animation: wind 1.1s linear infinite; }
   .tailwind.far i { animation-name: windL; }
-  @keyframes wind { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
-  @keyframes windL { from { transform: translateX(320%); } to { transform: translateX(-120%); } }
+  @keyframes wind { from { transform: translateX(-110%); } to { transform: translateX(310%); } }
+  @keyframes windL { from { transform: translateX(310%); } to { transform: translateX(-110%); } }
+
+  /* ---------- Mega Evolution reveal ---------- */
+  .megastage { position: relative; height: 300px; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 5%;
+    background: radial-gradient(ellipse at 50% 55%, #4a2a73 0%, #1d1035 60%, #0e0820 100%); }
+  .megastage::before { content: ""; position: absolute; left: 50%; top: 50%; width: 1600px; height: 1600px; margin: -800px 0 0 -800px; background: repeating-conic-gradient(rgba(255,255,255,.05) 0 6deg, transparent 6deg 18deg); animation: spin 40s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } } /* a full turn: seamless */
+  .megastage .col { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-align: center; }
+  .megastage .col img.spr { width: 150px; height: 150px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
+  .megastage .lbl { font-weight: 700; font-size: 16px; }
+  .megastage .val { font-size: 13px; opacity: .85; }
+  .megastage .val b { font-size: 18px; }
+  .megastage .stone { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #e8c9ff; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; text-align: center; }
+  .megastage .stone img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255,180,255,.9)); }
+  .megastage .beam { width: 90px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(255,255,255,0), #ff9cf0, #8fd8ff, rgba(255,255,255,0)); background-size: 200% 100%; animation: beam 1.4s linear infinite; }
+  @keyframes beam { from { background-position: 200% 0; } to { background-position: 0 0; } }
+  .ring { position: relative; width: 190px; height: 190px; display: flex; align-items: center; justify-content: center; }
+  .ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 5px; background: conic-gradient(#ff5ec4, #ffd35e, #5eff9b, #5ed2ff, #b45eff, #ff5ec4);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: spin 3s linear infinite; }
+  .ring::after { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: radial-gradient(circle, rgba(255,200,255,.35), transparent 70%); }
+  .ring img.spr { position: relative; z-index: 1; width: 150px; height: 150px; filter: brightness(0) drop-shadow(0 0 8px rgba(255,170,255,.9)); transition: filter .6s ease-out; }
+  .ring.revealed img.spr { filter: drop-shadow(0 0 10px rgba(255,170,255,.8)); }
+  .ring.revealed::after { animation: flash .7s ease-out; }
+  @keyframes flash { from { background: radial-gradient(circle, rgba(255,255,255,1), rgba(255,200,255,.6) 50%, transparent 75%); } }
 
   .type { display: inline-block; min-width: 58px; padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(0,0,0,.18); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .5px; text-align: center; text-transform: uppercase; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
-  .t-normal{background:#a8a77a}.t-fire{background:#ee8130}.t-water{background:#6390f0}.t-electric-type{background:#f7d02c}.t-grass{background:#7ac74c}.t-ice{background:#96d9d6}.t-fighting{background:#c22e28}.t-poison{background:#a33ea1}.t-ground{background:#e2bf65}.t-flying{background:#a98ff3}.t-psychic-type{background:#f95587}.t-bug{background:#a6b91a}.t-rock{background:#b6a136}.t-ghost{background:#735797}.t-dragon{background:#6f35fc}.t-dark{background:#705746}.t-steel{background:#b7b7ce}.t-fairy{background:#d685ad}.t-stellar{background:#40b5a5}
+  .ty-normal{background:#a8a77a}.ty-fire{background:#ee8130}.ty-water{background:#6390f0}.ty-electric{background:#e6be1c}.ty-grass{background:#6fbf3f}.ty-ice{background:#6fc8c4}.ty-fighting{background:#c22e28}.ty-poison{background:#a33ea1}.ty-ground{background:#cfa846}.ty-flying{background:#8f72e8}.ty-psychic{background:#f95587}.ty-bug{background:#9aad14}.ty-rock{background:#b6a136}.ty-ghost{background:#735797}.ty-dragon{background:#6f35fc}.ty-dark{background:#705746}.ty-steel{background:#9b9bb8}.ty-fairy{background:#d685ad}.ty-stellar{background:#40b5a5}
 
   footer { max-width: 1100px; margin: 0 auto; padding: 0 20px 30px; color: var(--muted); font-size: 13px; }
   footer a { color: var(--link); }
 
+  @media (max-width: 860px) {
+    .toggles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tierwrap { grid-template-columns: minmax(0, 1fr); }
+    .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .tile { font-size: 11px; padding: 6px 2px; }
+    .tile img { width: 48px; height: 48px; }
+  }
   @media (max-width: 700px) {
     .brand { font-size: 22px; }
     .nav { gap: 14px; }
     .nav a:first-child { display: none; } /* the logo already goes home */
-    .textbox { display: none; } /* the question underneath says the same */
-    .movebanner { top: 54%; left: 62% !important; font-size: 14px; padding: 4px 10px; }
-    .mon.far { top: 18%; height: 40%; }
-    .mon.near { height: 52%; }
-    .vs { font-size: 24px; }
     h1 { font-size: 28px; }
-    .scene { aspect-ratio: 16 / 10; min-height: 220px; }
-    .hud { min-width: 0; max-width: 52%; padding: 4px 7px 5px; font-size: 12px; }
-    .hud .nm { font-size: 13px; }
-    .movebanner { font-size: 15px; }
+    .scene { aspect-ratio: 16 / 11; min-height: 240px; }
+    .huds { max-width: 54%; }
+    .hud, .doubles .hud { min-width: 0; padding: 3px 7px 4px; font-size: 12px; }
+    .hud .nm, .doubles .hud .nm { font-size: 12px; }
+    .hud .chip { font-size: 10px; }
+    .textbox { display: none; } /* the question underneath says the same */
+    /* the move becomes a full-width strip along the top of the field */
+    .movecard { top: 0; left: 0; right: 0; transform: none; flex-direction: row; justify-content: center; align-items: baseline; gap: 8px; border-radius: 0; border: 0; padding: 4px 10px; animation: none; }
+    .movecard b { font-size: 18px; }
+    .movecard .by { display: none; }
+    .scene:has(.movecard) .huds.far, .scene:has(.movecard) .fieldtags { top: 38px; }
+    .scene:has(.movecard) .mon.far0 { top: 30%; }
+    .mon.far0 { top: 20%; height: 38%; }
+    .mon.near0 { height: 50%; }
+    .doubles .mon.far0, .doubles .mon.far1 { top: 26%; height: 28%; }
+    .doubles .mon.near0 { height: 38%; }
+    .doubles .mon.near1 { height: 34%; }
+    .vs { font-size: 24px; }
     .prompt { font-size: 18px; }
-    .tiers { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-    .tier { font-size: 11px; padding: 8px 2px 6px; }
-    .tier img { width: 52px; height: 52px; }
     .bar .stats { width: 100%; margin-left: 0; }
+    .megastage { height: 230px; gap: 2%; }
+    .megastage .col img.spr, .ring img.spr { width: 92px; height: 92px; }
+    .ring { width: 120px; height: 120px; }
+    .megastage .beam { width: 36px; }
+    .megastage .stone span { display: none; }
+    .stage { gap: 16px; padding: 16px 12px; }
+    .stage img.spr { width: 96px; height: 96px; }
+    .movepill b { font-size: 20px; }
+    .ladder { grid-template-columns: 58px minmax(0, 1fr); }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -336,13 +445,13 @@
   const STAT_LONG = { hp: "HP", atk: "Attack", def: "Defense", spa: "Sp. Atk", spd: "Sp. Def", spe: "Speed" };
   const STAT_SHORT = { hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe" };
   const SP_KEY = { hp: "hp", at: "atk", df: "def", sa: "spa", sd: "spd", sp: "spe" };
-  // Our type class names; "electric"/"psychic" are renamed so they don't clash with the terrain classes.
-  const typeCls = (t) => { const k = String(t || "").toLowerCase(); return "t-" + (k === "electric" || k === "psychic" ? k + "-type" : k); };
+  const TYPE_COLOR = { Normal: "#a8a77a", Fire: "#ee8130", Water: "#6390f0", Electric: "#e6be1c", Grass: "#6fbf3f", Ice: "#6fc8c4", Fighting: "#c22e28", Poison: "#a33ea1", Ground: "#cfa846", Flying: "#8f72e8", Psychic: "#f95587", Bug: "#9aad14", Rock: "#b6a136", Ghost: "#735797", Dragon: "#6f35fc", Dark: "#705746", Steel: "#9b9bb8", Fairy: "#d685ad", Stellar: "#40b5a5" };
+  const typeCls = (t) => "ty-" + String(t || "").toLowerCase();
   const typeTag = (t) => `<span class="type ${typeCls(t)}">${esc(t)}</span>`;
 
   let dex = {}, sprites = {}, itemIcons = {}, usage = null, sets = {}, learnsets = {};
   const baseOf = new Map();
-  const ranked = [];      // species in usage order (preferred regulation): { name, teams, share }
+  const ranked = [];      // species in usage order (preferred regulation): { name, teams }
   const legal = [];       // every non-Mega Champions Pokémon with a movepool
 
   // ---------- names / pictures ----------
@@ -352,7 +461,9 @@
     const sp = typeof species === "string" ? gen.species.get(toID(species)) : species;
     if (!sp) return String(species);
     const d = dex[toID(sp.name)];
-    const base = sp.baseSpecies || (d && d.forme && d.base) || sp.name;
+    const prefix = sp.name.split("-")[0];
+    // Engine forms without a baseSpecies (e.g. Floette-Mega): use the pokédex, else a known species prefix.
+    const base = sp.baseSpecies || (d ? (d.forme ? d.base : sp.name) : (prefix !== sp.name && gen.species.get(toID(prefix)) ? prefix : sp.name));
     const forme = base !== sp.name ? sp.name.slice(base.length + 1) : "";
     if (!forme) return sp.name;
     const parts = forme.split("-");
@@ -426,37 +537,75 @@
   };
 
   // ---------- the battlefield ----------
-  // opts: { weather, terrain, trickRoom, tailwind: "near"|"far", near, far, text, tags[], middle }
-  // near/far: { species (battle form), item, chips: [[text, cls]], extra (html), mega }
+  // o: { weather, terrain, trickRoom, tailwind: "near"|"far", near: [m], far: [m], move, tags, text, middle }
+  // m: { species (battle form), item, mega, chips: [[text, cls]], extra (html), partner, target }
   function scene(o) {
-    const cls = ["scene", o.weather ? "w-" + o.weather.toLowerCase() : "", o.terrain ? "t-" + o.terrain.toLowerCase() : ""].join(" ");
-    const side = (key) => {
-      const m = o[key];
-      if (!m) return "";
-      const nm = nameOf(m.species);
-      return `
-        <img class="mon ${key} enter ${m.mega ? "mega-glow" : ""}" src="${esc(spriteUrl(m.species))}" alt="${esc(nm)}" data-side="${key}">
-        <div class="hud ${key}">
-          <div class="nm">${esc(nm)}${m.mega ? '<span class="megab">MEGA</span>' : ""}${m.item ? itemImg(m.item) : ""}</div>
-          ${m.chips && m.chips.length ? `<div class="chips">${m.chips.map(([t, c]) => `<span class="chip ${c || ""}">${esc(t)}</span>`).join("")}</div>` : ""}
-          ${m.extra || ""}
-        </div>`;
-    };
+    const near = o.near || [], far = o.far || [];
+    const doubles = near.length > 1 || far.length > 1;
+    const cls = ["scene", doubles ? "doubles" : "", o.weather ? "w-" + o.weather.toLowerCase() : "", o.terrain ? "t-" + o.terrain.toLowerCase() : "", o.trickRoom ? "trick" : ""].join(" ");
+    const sprite = (side, m, i) => `<img class="mon ${side}${i} enter ${m.mega ? "mega-glow" : ""} ${m.partner ? "partner" : ""}" src="${esc(spriteUrl(m.species))}" alt="${esc(nameOf(m.species))}" data-slot="${side}${i}">`;
+    const hud = (m) => `<div class="hud ${m.partner ? "partner" : ""}">
+        <div class="nm">${esc(nameOf(m.species))}${m.mega ? '<span class="megab">MEGA</span>' : ""}${m.target ? '<span class="tgt">TARGET</span>' : ""}${m.item ? itemImg(m.item) : ""}</div>
+        ${m.chips && m.chips.length ? `<div class="chips">${m.chips.map(([t, c]) => `<span class="chip ${c || ""}">${esc(t)}</span>`).join("")}</div>` : ""}
+        ${m.extra || ""}</div>`;
     const wind = (k) => `<div class="tailwind ${k}">${[12, 30, 48, 66, 84].map((top, i) => `<i style="top:${top}%;animation-delay:${(i * 0.23).toFixed(2)}s"></i>`).join("")}</div>`;
-    return `<div class="${cls}">
+    const mv = o.move;
+    return `<div class="${cls}" ${mv ? `data-arrows="${esc(JSON.stringify({ from: mv.from, to: mv.to, target: mv.target, color: TYPE_COLOR[mv.type] || "#fff" }))}"` : ""}>
       <div class="sky"></div><div class="ground"></div><div class="fx"></div>
       <div class="plat far"></div><div class="plat near"></div>
       ${o.tailwind ? wind(o.tailwind) : ""}
-      ${side("far")}${side("near")}
-      ${o.trickRoom ? '<div class="trickroom"></div>' : ""}
+      ${far.map((m, i) => sprite("far", m, i)).join("")}${near.map((m, i) => sprite("near", m, i)).join("")}
+      ${mv ? `<svg class="arrows" aria-hidden="true"></svg>` : ""}
+      ${far.length ? `<div class="huds far">${far.map(hud).join("")}</div>` : ""}
+      ${near.length ? `<div class="huds near">${near.map(hud).join("")}</div>` : ""}
+      ${mv ? `<div class="movecard ${typeCls(mv.type)}"><span class="by">${esc(mv.by)} used</span><b>${esc(mv.name)}</b><span class="meta">${esc(mv.meta)}</span></div>` : ""}
       ${o.middle || ""}
-      ${o.tags && o.tags.length ? `<div class="fieldtags">${o.tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}
+      ${o.tags && o.tags.length ? `<div class="fieldtags">${o.tags.map((t) => `<span class="${t === "Trick Room" ? "tr" : ""}">${esc(t)}</span>`).join("")}</div>` : ""}
       ${o.text ? `<div class="textbox">${o.text}</div>` : ""}
     </div>`;
   }
+  // Arrows from the attacker to each target, drawn once the sprites have a size.
+  function wireArrows(root) {
+    const sc = root.querySelector(".scene[data-arrows]");
+    if (!sc) return;
+    const spec = JSON.parse(sc.dataset.arrows);
+    const svg = sc.querySelector(".arrows");
+    const point = (slot, y) => {
+      const el = sc.querySelector(`[data-slot="${slot}"]`);
+      if (!el || !el.offsetWidth) return null;
+      const r = el.getBoundingClientRect(), b = sc.getBoundingClientRect();
+      return { x: r.left - b.left + r.width / 2, y: r.top - b.top + r.height * y };
+    };
+    const draw = () => {
+      const a = point(spec.from, 0.35);
+      if (!a) return;
+      const w = sc.clientWidth, h = sc.clientHeight;
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      let paths = "";
+      for (const t of spec.to) {
+        const z = point(t, 0.55);
+        if (!z) continue;
+        // stop short of the sprite's centre so the arrowhead sits on it
+        const mx = (a.x + z.x) / 2, my = Math.min(a.y, z.y) - h * 0.2;
+        paths += `<path class="ln" d="M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${z.x.toFixed(1)} ${z.y.toFixed(1)}" stroke="${spec.color}" marker-end="url(#ah-${sc.dataset.uid})"/>`;
+      }
+      svg.innerHTML = `<defs><marker id="ah-${sc.dataset.uid}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="${spec.color}"/></marker></defs>${paths}`;
+      sc.querySelectorAll(".reticle").forEach((x) => x.remove());
+      const z = point(spec.target || spec.to[0], 0.55);
+      if (z) sc.insertAdjacentHTML("beforeend", `<span class="reticle" style="left:${z.x}px;top:${z.y}px"></span>`);
+    };
+    sc.dataset.uid = Math.random().toString(36).slice(2, 8);
+    sc.querySelectorAll("img.mon").forEach((img) => { if (!img.complete) img.addEventListener("load", draw, { once: true }); });
+    if ("ResizeObserver" in window) new ResizeObserver(draw).observe(sc);
+    setTimeout(draw, 500); // after the entrance animation
+    draw();
+  }
 
   // ---------- pools ----------
-  const settings = Object.assign({ pool: "top50", length: 10, mixed: ["speed", "tiers", "mega", "stats", "ko", "learn", "usage"] }, store.get("quiz.settings", {}));
+  const ALL_TYPES = ["speed", "tiers", "mega", "stats", "ko", "learn"];
+  const settings = Object.assign({ pool: "top50", length: 10, mixed: [...ALL_TYPES] }, store.get("quiz.settings", {}));
+  settings.mixed = (settings.mixed || []).filter((t) => ALL_TYPES.includes(t));
+  if (!settings.mixed.length) settings.mixed = [...ALL_TYPES];
   const saveSettings = () => store.set("quiz.settings", settings);
   function pool() {
     if (settings.pool === "all" || ranked.length < 12) return legal;
@@ -464,29 +613,26 @@
   }
 
   // ---------- question types ----------
-  // Each make() returns a question: { type, label, html(), mount(el, done) }. done(score 0..1, feedbackHtml)
   const TYPES = {
-    speed: { title: "Speed duel", blurb: "Who moves first? Tailwind, Trick Room, Scarf, paralysis and speed drops included.", make: makeSpeed },
-    tiers: { title: "Speed tiers", blurb: "Put five Pokémon in order of base Speed, fastest first.", make: makeTiers },
-    mega: { title: "Mega Speed", blurb: "What happens to a Pokémon's base Speed when it Mega Evolves?", make: makeMega },
-    stats: { title: "Base stats", blurb: "Name a Pokémon's base stat. Within 5 earns half credit.", make: makeStats },
-    ko: { title: "Does it KO?", blurb: "Real sets, real damage rolls: is it a sure KO, a roll, or no KO?", make: makeKO },
+    speed: { title: "Speed duel", blurb: "Who moves first? Tailwind, Trick Room, Scarf, paralysis and speed drops.", make: makeSpeed },
+    tiers: { title: "Speed tiers", blurb: "Rank five Pokémon by base Speed. Ties count either way.", make: makeTiers },
+    mega: { title: "Mega Speed", blurb: "What's a Pokémon's base Speed after it Mega Evolves?", make: makeMega },
+    stats: { title: "Base stats", blurb: "Pick the right base stat from four close options.", make: makeStats },
+    ko: { title: "Does it KO?", blurb: "Real sets in singles and doubles: KO or not?", make: makeKO },
     learn: { title: "Can it learn it?", blurb: "Does this Pokémon get the move in Champions?", make: makeLearn },
-    usage: { title: "Usage", blurb: "Most used items, moves and Pokémon in tournaments right now.", make: makeUsage },
   };
 
   // Multiple-choice helper: renders buttons, grades, shows feedback.
   function choiceQ(opts) {
-    // opts: { type, scene, prompt, sub, choices: [{html, ok}], why(okPicked) -> html, after(el, picked) }
     return {
-      type: opts.type,
       mount(el, done) {
         el.innerHTML = `${opts.scene || ""}<div class="qbody">
           <div class="qtype">${esc(TYPES[opts.type].title)}</div>
           <div class="prompt">${opts.prompt}${opts.sub ? `<small>${opts.sub}</small>` : ""}</div>
-          <div class="answers">${opts.choices.map((c, i) => `<button type="button" class="ans" data-i="${i}"><span class="k">${i + 1}</span>${c.html}</button>`).join("")}</div>
+          <div class="answers">${opts.choices.map((c, i) => `<button type="button" class="ans ${opts.bigChoices ? "big" : ""}" data-i="${i}"><span class="k">${i + 1}</span>${c.html}</button>`).join("")}</div>
           <div class="fb-slot"></div>
           <div class="kbd">Keys: 1–${opts.choices.length} to answer, Enter for next.</div></div>`;
+        wireArrows(el);
         const btns = [...el.querySelectorAll(".ans")];
         const answer = (i) => {
           if (btns[0].disabled) return;
@@ -538,7 +684,7 @@
     }
     if (A.item === "Choice Scarf") sides.near.scarf = true;
     if (B.item === "Choice Scarf") sides.far.scarf = true;
-    if (Math.random() < 0.3 && !field.weather) field.terrain = pick(["Grassy", "Electric", "Psychic", "Misty"]); // just scenery
+    if (Math.random() < 0.3 && !field.weather && !field.trickRoom) field.terrain = pick(["Grassy", "Electric", "Psychic", "Misty"]); // scenery
     const sa = speedOf(A, sides.near), sb = speedOf(B, sides.far);
     const correct = sa.v === sb.v ? 2 : (sa.v > sb.v) !== field.trickRoom ? 0 : 1;
     const chips = (s, side) => [
@@ -547,11 +693,11 @@
       side.tailwind ? ["Tailwind", "tw"] : null,
       [`${s.nature} · ${s.sps.spe} Spe SP`, ""],
     ].filter(Boolean);
-    const sp = (s, r) => `<div class="spd" hidden data-reveal>Speed <b>${r.v}</b></div>`;
+    const sp = (r) => `<div class="spd" hidden data-reveal>Speed <b>${r.v}</b></div>`;
     const sc = scene({
       ...field,
-      near: { species: A.battle, item: A.item, mega: A.battle !== A.species, chips: chips(A, sides.near), extra: sp(A, sa) },
-      far: { species: B.battle, item: B.item, mega: B.battle !== B.species, chips: chips(B, sides.far), extra: sp(B, sb) },
+      near: [{ species: A.battle, item: A.item, mega: A.battle !== A.species, chips: chips(A, sides.near), extra: sp(sa) }],
+      far: [{ species: B.battle, item: B.item, mega: B.battle !== B.species, chips: chips(B, sides.far), extra: sp(sb) }],
       middle: '<div class="vs">VS</div>',
       text: field.trickRoom ? "The dimensions are twisted. Who moves first?" : "Both use a move. Who moves first?",
     });
@@ -572,53 +718,108 @@
     });
   }
 
-  // --- Speed tiers ---
+  // --- Speed tiers: pick five, drag to reorder; tied base Speeds count either way ---
   function makeTiers() {
     const P = shuffle(pool());
-    const chosen = [], seen = new Set();
-    for (const n of P) {
-      const s = gen.species.get(toID(n)).baseStats.spe;
-      if (seen.has(s)) continue;
-      seen.add(s); chosen.push(n);
-      if (chosen.length === 5) break;
+    const spe = (n) => gen.species.get(toID(n)).baseStats.spe;
+    let chosen = [];
+    if (Math.random() < 0.35) { // sometimes include a speed tie on purpose
+      const bySpe = new Map();
+      for (const n of P) { const k = spe(n); if (!bySpe.has(k)) bySpe.set(k, []); bySpe.get(k).push(n); }
+      const ties = [...bySpe.values()].filter((g) => g.length >= 2);
+      if (ties.length) chosen = pick(ties).slice(0, 2);
     }
-    const order = [...chosen].sort((x, y) => gen.species.get(toID(y)).baseStats.spe - gen.species.get(toID(x)).baseStats.spe);
+    for (const n of P) { if (chosen.length >= 5) break; if (!chosen.includes(n)) chosen.push(n); }
+    chosen = shuffle(chosen);
+    const correctSpeeds = chosen.map(spe).sort((x, y) => y - x);
     return {
-      type: "tiers",
       mount(el, done) {
-        let picked = [];
+        let order = []; // indexes into chosen, fastest first
         el.innerHTML = `<div class="qbody">
           <div class="qtype">Speed tiers</div>
-          <div class="prompt">Tap them from fastest to slowest base Speed.</div>
-          <div class="tiers">${chosen.map((n, i) => `<button type="button" class="tier" data-i="${i}"><img src="${esc(spriteUrl(n))}" alt=""><span>${esc(nameOf(n))}</span><span class="spd" hidden>${gen.species.get(toID(n)).baseStats.spe}</span></button>`).join("")}</div>
-          <div class="tier-actions"><button type="button" class="back undo">Undo</button><span class="kbd" style="margin:0">Fastest gets 1.</span></div>
+          <div class="prompt">Rank them by base Speed, fastest first.<small>Tap a Pokémon to put it on the ladder; tap it again to take it off and the rest move up. Drag on the ladder to reorder.</small></div>
+          <div class="tierwrap">
+            <div class="tiles">${chosen.map((n, i) => `<button type="button" class="tile" data-i="${i}"><img src="${esc(spriteUrl(n))}" alt=""><span>${esc(nameOf(n))}</span></button>`).join("")}</div>
+            <div class="ladder">
+              <div class="ranks">${[1, 2, 3, 4, 5].map((r) => `<div>${r}${r === 1 ? "<small>Fastest</small>" : r === 5 ? "<small>Slowest</small>" : ""}</div>`).join("")}</div>
+              <div class="order"></div>
+            </div>
+          </div>
+          <div class="tier-actions"><button type="button" class="go check" disabled>Check order</button><span class="kbd">Keys: 1–5 add or remove, Enter to check.</span></div>
           <div class="fb-slot"></div></div>`;
-        const tiles = [...el.querySelectorAll(".tier")];
-        const paint = () => tiles.forEach((t, i) => {
-          t.querySelector(".ord")?.remove();
-          const k = picked.indexOf(i);
-          if (k >= 0) t.insertAdjacentHTML("afterbegin", `<span class="ord">${k + 1}</span>`);
-        });
-        const finish = () => {
-          let right = 0;
+        const tiles = [...el.querySelectorAll(".tile")];
+        const list = el.querySelector(".order"), check = el.querySelector(".check");
+        let locked = false;
+        const render = () => {
+          list.innerHTML = order.map((i) => `<div class="slot filled" data-i="${i}"><span class="grip">⋮⋮</span><img src="${esc(spriteUrl(chosen[i]))}" alt=""><span class="nm">${esc(nameOf(chosen[i]))}</span><span class="bs" hidden>${spe(chosen[i])}</span><button type="button" class="rm" aria-label="Take off the ladder">×</button></div>`).join("") +
+            Array.from({ length: 5 - order.length }, () => `<div class="slot empty">Tap a Pokémon</div>`).join("");
           tiles.forEach((t, i) => {
-            t.disabled = true;
-            t.querySelector(".spd").hidden = false;
-            const ok = order[picked.indexOf(i)] === chosen[i];
-            if (ok) right++;
-            t.classList.add(ok ? "right" : "wrong");
+            t.querySelector(".ord")?.remove();
+            const k = order.indexOf(i);
+            t.classList.toggle("on", k >= 0);
+            if (k >= 0) t.insertAdjacentHTML("afterbegin", `<span class="ord">${k + 1}</span>`);
           });
-          el.querySelector(".undo").disabled = true;
-          const score = right === 5 ? 1 : right / 5 * 0.6;
-          done(score, `<div>${right} of 5 in the right place.</div><div>${order.map((n) => `${esc(nameOf(n))} <b>${gen.species.get(toID(n)).baseStats.spe}</b>`).join(" › ")}</div>`, right === 5 ? null : right >= 3 ? "close" : null);
+          check.disabled = order.length < 5;
         };
-        tiles.forEach((t, i) => t.addEventListener("click", () => {
-          if (t.disabled || picked.includes(i)) return;
-          picked.push(i); paint();
-          if (picked.length === 4) { picked.push(tiles.findIndex((_, j) => !picked.includes(j))); paint(); finish(); }
-        }));
-        el.querySelector(".undo").addEventListener("click", () => { picked.pop(); paint(); });
-        el._key = (k) => { const n = +k; if (n >= 1 && n <= 5) tiles[n - 1].click(); };
+        const toggle = (i) => {
+          if (locked) return;
+          const k = order.indexOf(i);
+          if (k >= 0) order.splice(k, 1); else order.push(i);
+          render();
+        };
+        tiles.forEach((t, i) => t.addEventListener("click", () => toggle(i)));
+        list.addEventListener("click", (e) => { const rm = e.target.closest(".rm"); if (rm) toggle(+rm.closest(".slot").dataset.i); });
+        // drag to reorder (pointer events, so it works with touch too)
+        let drag = null;
+        list.addEventListener("pointerdown", (e) => {
+          const item = e.target.closest(".slot.filled");
+          if (!item || locked || e.target.closest(".rm")) return;
+          e.preventDefault();
+          drag = { el: item, i: +item.dataset.i, startY: e.clientY, h: item.offsetHeight + 8, moved: false };
+          item.classList.add("dragging");
+          item.setPointerCapture(e.pointerId);
+        });
+        list.addEventListener("pointermove", (e) => {
+          if (!drag) return;
+          let dy = e.clientY - drag.startY;
+          const k = order.indexOf(drag.i);
+          if (dy > drag.h / 2 && k < order.length - 1) {
+            [order[k], order[k + 1]] = [order[k + 1], order[k]];
+            list.insertBefore(drag.el.nextElementSibling, drag.el);
+            drag.startY += drag.h; dy -= drag.h;
+          } else if (dy < -drag.h / 2 && k > 0) {
+            [order[k], order[k - 1]] = [order[k - 1], order[k]];
+            list.insertBefore(drag.el, drag.el.previousElementSibling);
+            drag.startY -= drag.h; dy += drag.h;
+          }
+          drag.el.style.transform = `translateY(${dy}px)`;
+        });
+        const endDrag = () => { if (!drag) return; drag = null; render(); };
+        list.addEventListener("pointerup", endDrag);
+        list.addEventListener("pointercancel", endDrag);
+        const grade = () => {
+          if (order.length < 5 || locked) return;
+          locked = true;
+          let right = 0;
+          const slots = [...list.querySelectorAll(".slot.filled")];
+          order.forEach((i, k) => {
+            const ok = spe(chosen[i]) === correctSpeeds[k]; // a tied Pokémon may sit in either spot
+            if (ok) right++;
+            slots[k].classList.add(ok ? "right" : "wrong");
+            slots[k].querySelector(".bs").hidden = false;
+            slots[k].querySelector(".rm").remove();
+            slots[k].querySelector(".grip").remove();
+          });
+          tiles.forEach((t) => { t.disabled = true; });
+          check.disabled = true;
+          const sorted = [...chosen].sort((x, y) => spe(y) - spe(x));
+          const line = sorted.map((n, k) => `${k ? (spe(sorted[k - 1]) === spe(n) ? " = " : " › ") : ""}${esc(nameOf(n))} <b>${spe(n)}</b>`).join("");
+          const ties = sorted.some((n, k) => k && spe(sorted[k - 1]) === spe(n));
+          done(right === 5 ? 1 : (right / 5) * 0.6, `<div>${right} of 5 in the right place.</div><div>${line}</div>${ties ? "<div>Speed ties (=) count as right in either order.</div>" : ""}`, right < 5 && right >= 3 ? "close" : null);
+        };
+        check.addEventListener("click", grade);
+        el._key = (k) => { const n = +k; if (n >= 1 && n <= 5) toggle(n - 1); else if (k === "Enter") grade(); };
+        render();
       },
     };
   }
@@ -644,27 +845,25 @@
     const m = pick(L.length >= 4 ? L : all);
     const bs = gen.species.get(toID(m.base)).baseStats.spe, ms = gen.species.get(toID(m.mega)).baseStats.spe;
     const opts = new Set([ms]);
-    const deltas = shuffle([-30, -20, -10, 10, 20, 30, 40]);
-    for (const d of deltas) { if (opts.size >= 4) break; const v = ms + d; if (v > 0) opts.add(v); }
+    for (const d of shuffle([-30, -20, -10, 10, 20, 30, 40])) { if (opts.size >= 4) break; const v = ms + d; if (v > 0) opts.add(v); }
     if (!opts.has(bs) && Math.random() < 0.6) { opts.delete([...opts].find((v) => v !== ms)); opts.add(bs); }
-    const choices = shuffle([...opts]).map((v) => ({ html: `${v}${v === bs ? " <span style='color:var(--muted);font-weight:500'>(no change)</span>" : ""}`, ok: v === ms }));
-    const sc = scene({
-      near: { species: m.base, chips: [[`Base Speed ${bs}`, ""]] },
-      far: { species: m.mega, mega: true, item: m.item, chips: [["Base Speed ?", ""]] },
-      middle: '<div class="megaarrow">➜<small>Mega Evolution</small></div>',
-      text: `${esc(m.base)} is reacting to the ${esc(m.item)}!`,
-      terrain: "",
-    });
+    const stage = `<div class="megastage">
+      <div class="col"><img class="spr" src="${esc(spriteUrl(m.base))}" alt=""><div class="lbl">${esc(m.base)}</div><div class="val">Base Speed <b>${bs}</b></div></div>
+      <div class="stone">${itemImg(m.item)}<div class="beam"></div><span>${esc(m.item)}</span></div>
+      <div class="col"><div class="ring"><img class="spr" src="${esc(spriteUrl(m.mega))}" alt=""></div><div class="lbl">${esc(nameOf(m.mega))}</div><div class="val" data-mval>Base Speed <b>?</b></div></div>
+    </div>`;
     return choiceQ({
-      type: "mega", scene: sc,
+      type: "mega", scene: stage,
       prompt: `What is ${esc(nameOf(m.mega))}'s base Speed?`,
       sub: `${esc(m.base)}'s base Speed is ${bs}.`,
-      choices,
+      bigChoices: true,
+      choices: [...opts].sort((x, y) => x - y).map((v) => ({ html: `${v}${v === bs ? "<small style='color:var(--muted);font-weight:500;font-size:13px'>&nbsp;(no change)</small>" : ""}`, ok: v === ms })),
+      after: (el) => { el.querySelector(".ring").classList.add("revealed"); el.querySelector("[data-mval]").innerHTML = `Base Speed <b>${ms}</b>`; },
       why: () => `<div>${esc(nameOf(m.mega))}: base Speed <b>${ms}</b> (${ms === bs ? "no change" : ms > bs ? `+${ms - bs}` : `−${bs - ms}`} from ${bs}).</div>`,
     });
   }
 
-  // --- Base stats ---
+  // --- Base stats (multiple choice, close options) ---
   function statLine(sp, hl) {
     const color = (v) => (v < 60 ? "#f08030" : v < 90 ? "#f8d030" : v < 120 ? "#78c850" : "#33b4ab");
     return `<div class="statline">${STATS.map((s) => `<span class="${s === hl ? "hl" : ""}">${STAT_LONG[s]}</span><span class="${s === hl ? "hl" : ""}" style="text-align:right">${sp.baseStats[s]}</span><span class="sb" style="width:${Math.min(100, sp.baseStats[s] / 1.8)}%;background:${color(sp.baseStats[s])}"></span>`).join("")}</div>`;
@@ -674,104 +873,107 @@
     const sp = gen.species.get(toID(n));
     const stat = Math.random() < 0.4 ? "spe" : pick(STATS);
     const val = sp.baseStats[stat];
-    return {
-      type: "stats",
-      mount(el, done) {
-        el.innerHTML = `${scene({ far: { species: n, chips: [[STAT_LONG[stat] + " ?", ""]] }, text: `What's ${esc(nameOf(n))}'s base ${STAT_LONG[stat]}?` })}
-          <div class="qbody"><div class="qtype">Base stats</div>
-          <div class="prompt">${esc(nameOf(n))}'s base ${STAT_LONG[stat]}?<small>Exact is full marks; within 5 is half.</small></div>
-          <form class="numrow"><input type="number" inputmode="numeric" min="1" max="255" placeholder="e.g. 100" aria-label="Base ${STAT_LONG[stat]}" required><button class="go">Check</button></form>
-          <div class="fb-slot"></div></div>`;
-        const f = el.querySelector("form"), inp = f.querySelector("input");
-        setTimeout(() => inp.focus({ preventScroll: true }), 50);
-        f.addEventListener("submit", (e) => {
-          e.preventDefault();
-          if (inp.disabled || inp.value === "") return;
-          const g = +inp.value, off = Math.abs(g - val);
-          inp.disabled = true; f.querySelector(".go").disabled = true;
-          const score = off === 0 ? 1 : off <= 5 ? 0.5 : 0;
-          done(score, `<div>${esc(nameOf(n))}'s base ${STAT_LONG[stat]} is <b>${val}</b>${off ? ` (you said ${g})` : ""}.</div>${statLine(sp, stat)}`, score === 0.5 ? "close" : null);
-        });
-      },
-    };
+    const opts = new Set([val]);
+    const near = pick([-5, 5]); // always one option within 5, so it's a real test
+    opts.add(val + near > 0 ? val + near : val + 5);
+    for (const d of shuffle([-15, -10, -5, 5, 10, 15, 20, -20])) { if (opts.size >= 4) break; if (val + d > 0) opts.add(val + d); }
+    const stage = `<div class="stage">
+      <div><img class="spr" src="${esc(spriteUrl(n))}" alt=""><div class="who">${esc(nameOf(n))}</div><div class="types">${sp.types.map(typeTag).join("")}</div></div>
+      <div class="statask"><span class="lab">Base ${STAT_LONG[stat]}</span><span class="q" data-sval>?</span></div>
+    </div>`;
+    return choiceQ({
+      type: "stats", scene: stage,
+      prompt: `What's ${esc(nameOf(n))}'s base ${STAT_LONG[stat]}?`,
+      bigChoices: true,
+      choices: [...opts].sort((x, y) => x - y).map((v) => ({ html: String(v), ok: v === val })),
+      after: (el) => { const q = el.querySelector("[data-sval]"); q.textContent = val; q.style.color = "var(--ink)"; },
+      why: () => `<div>${esc(nameOf(n))}'s base ${STAT_LONG[stat]} is <b>${val}</b>.</div>${statLine(sp, stat)}`,
+    });
   }
 
-  // --- Does it KO? ---
+  // --- Does it KO? (clear yes or no only; singles and doubles) ---
+  const AUTO_WEATHER = { Drought: "Sun", Drizzle: "Rain", "Sand Stream": "Sand", "Snow Warning": "Snow", "Orichalcum Pulse": "Sun" };
+  const AUTO_TERRAIN = { "Electric Surge": "Electric", "Grassy Surge": "Grassy", "Psychic Surge": "Psychic", "Misty Surge": "Misty", "Hadron Engine": "Electric" };
   function makeKO() {
     const P = pool();
-    const want = pick(["yes", "yes", "no", "no", "no", "roll", "roll"]);
+    const want = Math.random() < 0.45 ? "yes" : "no";
+    const wantDoubles = Math.random() < 0.55;
     let best = null;
-    for (let t = 0; t < 60; t++) {
-      const A = setFor(pick(P)), D = setFor(pick(P));
-      if (A.species === D.species) continue;
-      const moves = A.moves.filter((m) => { const mv = gen.moves.get(toID(m)); return mv && mv.category !== "Status" && mv.basePower > 0; });
-      if (!moves.length) continue;
-      const moveName = pick(moves);
-      const auto = { Drought: "Sun", Drizzle: "Rain", "Sand Stream": "Sand", "Snow Warning": "Snow", "Orichalcum Pulse": "Sun" };
-      const terr = { "Electric Surge": "Electric", "Grassy Surge": "Grassy", "Psychic Surge": "Psychic", "Misty Surge": "Misty", "Hadron Engine": "Electric" };
-      const weather = auto[A.ability] || auto[D.ability] || "";
-      const terrain = terr[A.ability] || terr[D.ability] || "";
+    for (let t = 0; t < 90; t++) {
+      const doubles = t < 60 ? wantDoubles : !wantDoubles;
+      const names = shuffle(P).slice(0, doubles ? 4 : 2);
+      if (names.length < (doubles ? 4 : 2) || new Set(names.map((n) => baseOf.get(n) || n)).size < names.length) continue;
+      const [A, D, AP, DP] = names.map(setFor);
+      const damaging = A.moves.filter((m) => { const mv = gen.moves.get(toID(m)); return mv && mv.category !== "Status" && mv.basePower > 0; });
+      if (!damaging.length) continue;
+      const spreads = damaging.filter((m) => /allAdjacent/.test(gen.moves.get(toID(m)).target || ""));
+      const moveName = doubles && spreads.length && Math.random() < 0.6 ? pick(spreads) : pick(damaging);
+      const everyone = [A, D, AP, DP].filter(Boolean);
+      const weather = everyone.map((s) => AUTO_WEATHER[s.ability]).find(Boolean) || "";
+      const terrain = everyone.map((s) => AUTO_TERRAIN[s.ability]).find(Boolean) || "";
       try {
         const atk = mon(A), def = mon(D);
-        const r = Calc.calculate(gen, atk, def, new Calc.Move(gen, moveName), new Calc.Field({ gameType: "Doubles", weather: weather || undefined, terrain: terrain || undefined }));
+        const r = Calc.calculate(gen, atk, def, new Calc.Move(gen, moveName), new Calc.Field({ gameType: doubles ? "Doubles" : "Singles", weather: weather || undefined, terrain: terrain || undefined }));
         const [lo, hi] = r.range();
-        if (!hi) continue;
         const maxHP = def.maxHP();
-        const kind = lo >= maxHP ? "yes" : hi >= maxHP ? "roll" : "no";
-        const q = { A, D, moveName, weather, terrain, r, lo, hi, maxHP, kind };
-        if (kind === want) { best = q; break; }
-        if (!best) best = q;
+        if (!hi) continue;
+        const kind = lo >= maxHP ? "yes" : hi < maxHP ? "no" : "roll";
+        if (kind === "roll") continue; // only clear-cut answers
+        const q = { A, D, AP, DP, doubles, moveName, weather, terrain, r, lo, hi, maxHP, kind };
+        if (kind === want && doubles === wantDoubles) { best = q; break; }
+        if (!best || (kind === want && best.kind !== want)) best = q;
       } catch { /* skip odd combinations */ }
     }
     if (!best) return makeSpeed();
-    const { A, D, moveName, weather, terrain, r, lo, hi, maxHP, kind } = best;
+    const { A, D, AP, DP, doubles, moveName, weather, terrain, r, lo, hi, maxHP, kind } = best;
     const mv = gen.moves.get(toID(moveName));
     const usedType = (r.move && r.move.type) || mv.type;
-    const spread = /allAdjacent/.test(mv.target || "");
-    let chance = "";
-    try { chance = r.kochance().text; } catch {}
+    const target = mv.target || "";
+    const spread = doubles && /allAdjacent/.test(target);
+    const hitsAlly = doubles && target === "allAdjacent";
     let desc = ""; try { desc = r.desc(); } catch {}
-    const pct = (n) => (Math.floor((n / maxHP) * 1000) / 10).toFixed(1); // same rounding as Showdown
-    const tags = [weather && (weather === "Sun" ? "Harsh sunlight" : weather), terrain && terrain + " Terrain", "Doubles"].filter(Boolean);
-    const hpbar = `<div class="hp"><span class="l">HP</span><span class="t"><i data-hp></i><s data-hp2 style="left:100%;width:0"></s></span><span class="pc" data-hppc>100%</span></div>`;
+    const pct = (n) => (Math.floor((n / maxHP) * 1000) / 10).toFixed(1); // Showdown's rounding
+    const tags = [doubles ? "Doubles" : "Singles", weather && (weather === "Sun" ? "Harsh sunlight" : weather), terrain && terrain + " Terrain"].filter(Boolean);
+    const hpbar = `<div class="hp"><span class="l">HP</span><span class="t"><i data-hp></i></span><span class="pc" data-hppc>100%</span></div>`;
+    const near = [{ species: A.battle, item: A.item, mega: A.battle !== A.species, chips: [[A.ability, ""]] }];
+    const far = [{ species: D.battle, item: D.item, mega: D.battle !== D.species, chips: [[D.ability, ""]], extra: hpbar, target: true }];
+    if (doubles) { near.push({ species: AP.battle, item: AP.item, partner: true }); far.push({ species: DP.battle, item: DP.item, partner: true }); }
+    const to = spread ? ["far0", "far1", ...(hitsAlly ? ["near1"] : [])] : ["far0"];
+    const meta = `${mv.category} · ${mv.basePower} power${spread ? (hitsAlly ? " · hits all others" : " · hits both foes") : ""}`;
     const sc = scene({
-      weather, terrain, tags,
-      near: { species: A.battle, item: A.item, mega: A.battle !== A.species, chips: [[A.ability, ""], [A.nature, ""]] },
-      far: { species: D.battle, item: D.item, mega: D.battle !== D.species, chips: [[D.ability, ""]], extra: hpbar },
-      middle: `<div class="movebanner">${typeTag(usedType)}${esc(moveName)}</div>`,
+      weather, terrain, tags, near, far,
+      move: { name: moveName, type: usedType, by: nameOf(A.battle), meta, from: "near0", to, target: "far0" },
       text: `${esc(nameOf(A.battle))} used ${esc(moveName)}!`,
     });
-    const spreadNote = spread ? " It's a spread move, so it does 25% less in doubles." : "";
+    const notes = [doubles ? "Doubles battle" : "Singles battle", spread ? "spread move, so 25% less damage" : "", "standard Champions sets"].filter(Boolean).join(" · ");
     return choiceQ({
       type: "ko", scene: sc,
       prompt: `Does ${esc(nameOf(A.battle))}'s ${esc(moveName)} KO ${esc(nameOf(D.battle))} from full HP?`,
-      sub: `Both on their standard Champions sets.${spreadNote}`,
-      choices: [
-        { html: "Yes, every time", ok: kind === "yes" },
-        { html: "Only on a high roll", ok: kind === "roll" },
-        { html: "No", ok: kind === "no" },
-      ],
+      sub: notes + ".",
+      bigChoices: true,
+      choices: [{ html: "Yes", ok: kind === "yes" }, { html: "No", ok: kind === "no" }],
       after: (el) => {
-        const bar = el.querySelector("[data-hp]"), band = el.querySelector("[data-hp2]"), pc = el.querySelector("[data-hppc]");
-        const leftHi = Math.max(0, maxHP - lo), leftLo = Math.max(0, maxHP - hi);
-        const far = el.querySelector('.mon.far');
-        far.classList.remove("enter"); void far.offsetWidth; far.classList.add("hit");
+        el.querySelector(".arrows")?.classList.add("fired");
+        const bar = el.querySelector("[data-hp]"), pc = el.querySelector("[data-hppc]");
+        const leftLo = Math.max(0, maxHP - hi), leftHi = Math.max(0, maxHP - lo);
+        const flash = (sel) => el.querySelectorAll(sel).forEach((m) => { m.classList.remove("enter"); void m.offsetWidth; m.classList.add("hit"); });
+        flash(".mon.far0");
+        if (spread) flash(".mon.far1" + (hitsAlly ? ", .mon.near1" : ""));
         requestAnimationFrame(() => {
-          bar.style.width = `${(leftLo / maxHP) * 100}%`;
-          band.style.left = `${(leftLo / maxHP) * 100}%`;
-          band.style.width = `${((leftHi - leftLo) / maxHP) * 100}%`;
-          bar.classList.toggle("mid", leftHi / maxHP < 0.5);
-          bar.classList.toggle("low", leftHi / maxHP < 0.2);
+          const mid = (leftLo + leftHi) / 2;
+          bar.style.width = `${(mid / maxHP) * 100}%`;
+          bar.classList.toggle("mid", mid / maxHP < 0.5);
+          bar.classList.toggle("low", mid / maxHP < 0.2);
           pc.textContent = leftHi === 0 ? "0%" : `${Math.round((leftLo / maxHP) * 100)}–${Math.round((leftHi / maxHP) * 100)}%`;
-          if (kind === "yes") setTimeout(() => far.classList.add("faint"), 900);
+          if (kind === "yes") setTimeout(() => { el.querySelector(".mon.far0").classList.add("faint"); el.querySelectorAll(".reticle").forEach((x) => x.remove()); }, 900);
         });
       },
-      why: () => `<div><b>${pct(lo)}–${pct(hi)}%</b> (${lo}–${hi} of ${maxHP} HP)${chance ? ` · ${esc(chance)}` : ""}.</div>${desc ? `<div style="color:var(--muted)">${esc(desc)}</div>` : ""}
+      why: () => `<div><b>${pct(lo)}–${pct(hi)}%</b> (${lo}–${hi} of ${maxHP} HP): ${kind === "yes" ? "a guaranteed KO" : "never a KO from full HP"}.</div>${desc ? `<div style="color:var(--muted)">${esc(desc)}</div>` : ""}
         <div><a href="../calc/#a=${esc(toID(A.battle))}" style="color:var(--link)">Try it in the damage calc →</a></div>`,
     });
   }
 
-  // --- Can it learn it? ---
+  // --- Can it learn it? (simple card) ---
   let popularMoves = null;
   function popular() {
     if (popularMoves) return popularMoves;
@@ -792,67 +994,29 @@
     if (!move) move = pick(pop);
     const yes = ids.has(toID(move));
     const mv = gen.moves.get(toID(move));
-    const sc = scene({
-      near: { species: n, chips: gen.species.get(toID(n)).types.map((t) => [t, ""]) },
-      middle: `<div class="movebanner" style="left:66%">${typeTag(mv.type)}${esc(mv.name)}</div>`,
-      text: `Can ${esc(nameOf(n))} learn ${esc(mv.name)}?`,
-    });
+    const sp = gen.species.get(toID(n));
+    const stage = `<div class="stage">
+      <div><img class="spr" src="${esc(spriteUrl(n))}" alt=""><div class="who">${esc(nameOf(n))}</div><div class="types">${sp.types.map(typeTag).join("")}</div></div>
+      <div class="ask">?</div>
+      <div class="movepill ${typeCls(mv.type)}"><b>${esc(mv.name)}</b><span>${esc(mv.type)} · ${esc(mv.category)}${mv.basePower ? ` · ${mv.basePower}` : ""}</span></div>
+    </div>`;
     return choiceQ({
-      type: "learn", scene: sc,
+      type: "learn", scene: stage,
       prompt: `Can ${esc(nameOf(n))} learn ${esc(mv.name)} in Champions?`,
-      sub: `${esc(mv.type)} · ${esc(mv.category)}${mv.basePower ? ` · ${mv.basePower} power` : ""}`,
+      bigChoices: true,
       choices: [{ html: "Yes", ok: yes }, { html: "No", ok: !yes }],
       why: () => `<div>${esc(nameOf(n))} ${yes ? "<b>can</b>" : "<b>can't</b>"} learn ${esc(mv.name)} in Pokémon Champions.</div>`,
-    });
-  }
-
-  // --- Usage ---
-  function makeUsage() {
-    const top = ranked.slice(0, settings.pool === "top20" ? 20 : 50);
-    if (!top.length) return makeSpeed();
-    const kind = pick(["item", "item", "move", "who"]);
-    const fmt = (v) => `${(+v).toFixed(1)}%`;
-    if (kind === "who") {
-      const four = shuffle(top).slice(0, 4);
-      const best = four.reduce((a, b) => (b.teams > a.teams ? b : a));
-      return choiceQ({
-        type: "usage",
-        prompt: "Which of these is on the most teams?",
-        sub: `Official tournaments, Regulation Set ${esc(usage.preferred || "")}.`,
-        choices: four.map((r) => ({ html: `<img class="spr" src="${esc(spriteUrl(r.name))}" alt="">${esc(nameOf(r.name))}`, ok: r === best })),
-        why: () => `<div>${four.sort((a, b) => b.teams - a.teams).map((r) => `${esc(nameOf(r.name))} <b>${fmt(r.share * 100)}</b>`).join(" · ")}</div>`,
-      });
-    }
-    // item / move questions use the Pokémon's own top picks as the options
-    const cands = top.filter((r) => { const u = usageOf(r.name); return u && (kind === "item" ? (u.items || []).length >= 2 : (u.moves || []).length >= 4); });
-    const r = pick(cands.length ? cands : top);
-    const u = usageOf(r.name) || { items: [], moves: [] };
-    const list = (kind === "item" ? u.items : u.moves) || [];
-    const opts = list.slice(0, 4).map(([name, share]) => ({ name, share }));
-    if (kind === "item") {
-      const common = ["Focus Sash", "Sitrus Berry", "Choice Scarf", "Life Orb", "Leftovers", "Choice Specs", "Assault Vest", "Mystic Water", "Safety Goggles", "Covert Cloak"];
-      for (const c of shuffle(common)) { if (opts.length >= 4) break; if (!opts.some((o) => o.name === c)) opts.push({ name: c, share: 0 }); }
-    }
-    const best = opts[0];
-    const sc = scene({ near: { species: setFor(r.name).battle, mega: false, chips: [[`${fmt(r.share * 100)} of teams`, ""]] }, text: kind === "item" ? `What does ${esc(nameOf(r.name))} hold most?` : `What's ${esc(nameOf(r.name))}'s most used move?` });
-    return choiceQ({
-      type: "usage", scene: sc,
-      prompt: kind === "item" ? `What's ${esc(nameOf(r.name))}'s most used item?` : `What's ${esc(nameOf(r.name))}'s most used move?`,
-      sub: `Official tournaments, Regulation Set ${esc(usage.preferred || "")}.`,
-      choices: shuffle(opts).map((o) => {
-        const mv = kind === "move" ? gen.moves.get(toID(o.name)) : null;
-        return { html: kind === "item" ? `${itemImg(o.name, "itm")}${esc(o.name)}` : `${mv ? typeTag(mv.type) : ""}${esc(o.name)}`, ok: o === best };
-      }),
-      why: () => `<div>${opts.filter((o) => o.share).sort((a, b) => b.share - a.share).map((o) => `${esc(o.name)} <b>${fmt(o.share)}</b>`).join(" · ")}</div>`,
     });
   }
 
   // ---------- session ----------
   let session = null;
   function startSession(types, title) {
-    session = { types, title, n: 0, score: 0, streak: 0, best: 0, total: settings.length, history: [] };
+    session = { types, title, n: 0, score: 0, streak: 0, best: 0, total: settings.length };
     nextQuestion();
   }
+  const fmtScore = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  const statsHtml = (s) => `<span>Question <b>${s.n}${s.total ? " / " + s.total : ""}</b></span><span>Score <b>${fmtScore(s.score)}</b></span><span class="streak">Streak <b>${s.streak}</b></span>`;
   function nextQuestion() {
     const s = session;
     if (s.total && s.n >= s.total) return results();
@@ -861,11 +1025,7 @@
     let q;
     try { q = TYPES[type].make(); } catch (e) { console.error(e); q = makeSpeed(); }
     main.innerHTML = `
-      <div class="bar">
-        <button type="button" class="back" data-home>← All quizzes</button>
-        <span class="title">${esc(s.title)}</span>
-        <span class="stats"><span>Question <b>${s.n}${s.total ? " / " + s.total : ""}</b></span><span>Score <b>${fmtScore(s.score)}</b></span><span class="streak">Streak <b>${s.streak}</b></span></span>
-      </div>
+      <div class="bar"><button type="button" class="back" data-home>← All quizzes</button><span class="title">${esc(s.title)}</span><span class="stats">${statsHtml(s)}</span></div>
       ${s.total ? `<div class="progress"><span style="width:${((s.n - 1) / s.total) * 100}%"></span></div>` : ""}
       <div class="qcard" id="q"></div>`;
     main.querySelector("[data-home]").addEventListener("click", home);
@@ -874,7 +1034,7 @@
       s.score += score;
       s.streak = score === 1 ? s.streak + 1 : 0;
       s.best = Math.max(s.best, s.streak);
-      main.querySelector(".stats").innerHTML = `<span>Question <b>${s.n}${s.total ? " / " + s.total : ""}</b></span><span>Score <b>${fmtScore(s.score)}</b></span><span class="streak">Streak <b>${s.streak}</b></span>`;
+      main.querySelector(".stats").innerHTML = statsHtml(s);
       const cls = score === 1 ? "right" : tone === "close" || (score > 0 && score < 1) ? "close" : "wrong";
       const verdict = cls === "right" ? pick(["Correct!", "Nice!", "Spot on!", "That's right!"]) : cls === "close" ? "Close!" : "Not quite.";
       el.querySelector(".fb-slot").innerHTML = `<div class="feedback ${cls}"><div class="verdict">${verdict}</div><div class="why">${why}</div>
@@ -887,14 +1047,11 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
     session.el = el;
   }
-  const fmtScore = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
   function results() {
     const s = session;
     const pct = Math.round((s.score / s.total) * 100);
-    const msg = pct === 100 ? "Perfect run!" : pct >= 80 ? "Tournament ready." : pct >= 50 ? "Solid. Run it back?" : "Plenty to learn. Try flashcards?";
-    main.innerHTML = `<div class="qcard results">
-      <div class="qtype">${esc(s.title)}</div>
-      <div class="big">${fmtScore(s.score)} / ${s.total}</div>
+    const msg = pct === 100 ? "Perfect run!" : pct >= 80 ? "Tournament ready." : pct >= 50 ? "Solid. Run it back?" : "Plenty to learn. Try the flashcards?";
+    main.innerHTML = `<div class="qcard results"><div class="qtype">${esc(s.title)}</div><div class="big">${fmtScore(s.score)} / ${s.total}</div>
       <p>${msg} Best streak: ${s.best}.</p>
       <div class="row"><button type="button" class="go" data-again>Play again</button><button type="button" class="back" data-home>All quizzes</button></div></div>`;
     main.querySelector("[data-again]").addEventListener("click", () => startSession(s.types, s.title));
@@ -904,25 +1061,28 @@
   document.addEventListener("keydown", (e) => {
     if (!session || !session.el || e.target.tagName === "INPUT") return;
     if (e.key === "Enter" && session.el._answered) { e.preventDefault(); nextQuestion(); return; }
-    if (!session.el._answered && session.el._key) session.el._key(e.key);
+    if (!session.el._answered && session.el._key) { if (e.key === "Enter") e.preventDefault(); session.el._key(e.key); }
   });
 
   // ---------- flashcards ----------
   const DECKS = {
     speed: { title: "Base Speed", note: "Top Pokémon's base Speed", cards: () => ranked.slice(0, 50).map((r) => ({ id: r.name, species: r.name, q: "Base Speed?", a: String(gen.species.get(toID(r.name)).baseStats.spe), note: `Max Speed with a +Spe nature: ${mon({ ...setFor(r.name), battle: r.name, nature: "Jolly", sps: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 32 } }).stats.spe}` })) },
     mega: { title: "Mega Speed", note: "Base Speed after Mega Evolution", cards: () => megas().map((m) => ({ id: m.mega, species: m.mega, q: "Base Speed?", a: String(gen.species.get(toID(m.mega)).baseStats.spe), note: `${m.base}: ${gen.species.get(toID(m.base)).baseStats.spe}` })) },
-    item: { title: "Top items", note: "Each top Pokémon's most used item", cards: () => ranked.slice(0, 50).filter((r) => (usageOf(r.name) || {}).items?.length).map((r) => { const it = usageOf(r.name).items[0]; return { id: r.name, species: r.name, q: "Most used item?", a: it[0], img: itemImg(it[0], "itm"), small: true, note: `${(+it[1]).toFixed(1)}% of its teams` }; }) },
-    moves: { title: "Top moves", note: "Each top Pokémon's 4 most used moves", cards: () => ranked.slice(0, 50).filter((r) => (usageOf(r.name) || {}).moves?.length >= 4).map((r) => ({ id: r.name, species: r.name, q: "Top 4 moves?", a: usageOf(r.name).moves.slice(0, 4).map((m) => m[0]).join(" · "), small: true })) },
   };
-  function deckProgress(key) { return store.get("quiz.flash." + key, {}); }
+  const deckProgress = (key) => store.get("quiz.flash." + key, {});
   function flashcards(key) {
     const deck = DECKS[key];
     const cards = deck.cards();
     const prog = deckProgress(key);
-    // Least-known cards first; shuffled within each level.
-    let queue = shuffle(cards).sort((a, b) => (prog[a.id] || 0) - (prog[b.id] || 0));
+    let queue = shuffle(cards).sort((a, b) => (prog[a.id] || 0) - (prog[b.id] || 0)); // least known first
     let flipped = false;
     const learned = () => cards.filter((c) => (prog[c.id] || 0) >= 2).length;
+    const keys = (e) => {
+      if (!main._flash || !document.querySelector(".flash-in")) { document.removeEventListener("keydown", keys); return; }
+      if (e.key === " ") { e.preventDefault(); main._flash.flip(); }
+      else if (main._flash.isFlipped() && (e.key === "ArrowRight" || e.key === "k")) main._flash.grade(true);
+      else if (main._flash.isFlipped() && (e.key === "ArrowLeft" || e.key === "m")) main._flash.grade(false);
+    };
     const draw = () => {
       if (!queue.length) {
         main.innerHTML = `<div class="qcard results"><div class="qtype">Flashcards · ${esc(deck.title)}</div><div class="big">Deck done</div>
@@ -939,7 +1099,7 @@
           <span class="stats"><span>Left <b>${queue.length}</b></span><span>Learned <b>${learned()} / ${cards.length}</b></span></span></div>
         <div class="flash"><div class="flash-in" tabindex="0" aria-label="Flip card">
           <div class="face front"><img class="spr" src="${esc(spriteUrl(c.species))}" alt=""><div class="q">${esc(nameOf(c.species))}</div><div class="note">${esc(c.q)}</div><div class="hint">Tap or press Space to flip</div></div>
-          <div class="face back"><div class="note">${esc(nameOf(c.species))} · ${esc(c.q)}</div>${c.img || ""}<div class="a ${c.small ? "sm" : ""}">${esc(c.a)}</div>${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}</div>
+          <div class="face back"><div class="note">${esc(nameOf(c.species))} · ${esc(c.q)}</div><div class="a">${esc(c.a)}</div>${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}</div>
         </div></div>
         <div class="flash-actions" hidden><button type="button" class="go miss">Missed it</button><button type="button" class="go knew">Knew it</button></div>`;
       main.querySelector("[data-home]").addEventListener("click", () => { document.removeEventListener("keydown", keys); home(); });
@@ -957,12 +1117,6 @@
       actions.querySelector(".knew").addEventListener("click", () => grade(true));
       main._flash = { flip, grade, isFlipped: () => flipped };
     };
-    const keys = (e) => {
-      if (!main._flash || !document.querySelector(".flash-in")) { document.removeEventListener("keydown", keys); return; }
-      if (e.key === " ") { e.preventDefault(); main._flash.flip(); }
-      else if (main._flash.isFlipped() && (e.key === "ArrowRight" || e.key === "k")) main._flash.grade(true);
-      else if (main._flash.isFlipped() && (e.key === "ArrowLeft" || e.key === "m")) main._flash.grade(false);
-    };
     document.addEventListener("keydown", keys);
     draw();
   }
@@ -970,54 +1124,55 @@
   // ---------- home ----------
   function home() {
     session = null;
+    const top = (i, d) => (ranked[i] && ranked[i].name) || d;
     const art = {
-      speed: () => `<img src="${esc(spriteUrl(ranked[1]?.name || "Sneasler"))}" alt=""><img src="${esc(spriteUrl(ranked[0]?.name || "Rillaboom"))}" alt="" style="transform:scaleX(-1)">`,
-      tiers: () => ranked.slice(2, 5).map((r) => `<img src="${esc(spriteUrl(r.name))}" alt="" style="height:40px">`).join(""),
-      mega: () => `<img src="${esc(spriteUrl("Charizard"))}" alt=""><img class="it" src="../items/charizarditey.webp" alt=""><img src="${esc(spriteUrl("Charizard-Mega-Y"))}" alt="">`,
-      stats: () => `<img src="${esc(spriteUrl(ranked[4]?.name || "Garchomp"))}" alt="">`,
-      ko: () => `<img src="${esc(spriteUrl(ranked[2]?.name || "Incineroar"))}" alt=""><img src="${esc(spriteUrl(ranked[3]?.name || "Kingambit"))}" alt="">`,
-      learn: () => `<img src="${esc(spriteUrl(ranked[0]?.name || "Rillaboom"))}" alt="">`,
-      usage: () => `<img src="${esc(spriteUrl(ranked[1]?.name || "Sneasler"))}" alt="">${itemImg("White Herb", "it")}`,
+      speed: () => `<img src="${esc(spriteUrl(top(1, "Sneasler")))}" alt=""><img src="${esc(spriteUrl(top(0, "Rillaboom")))}" alt="" style="transform:scaleX(-1)">`,
+      tiers: () => [2, 3, 4].map((i) => `<img src="${esc(spriteUrl(top(i, "Garchomp")))}" alt="" style="height:34px">`).join(""),
+      mega: () => `<img src="${esc(spriteUrl("Charizard"))}" alt="">${itemImg("Charizardite Y", "it")}<img src="${esc(spriteUrl("Charizard-Mega-Y"))}" alt="">`,
+      stats: () => `<img src="${esc(spriteUrl(top(4, "Garchomp")))}" alt="">`,
+      ko: () => `<img src="${esc(spriteUrl(top(2, "Incineroar")))}" alt=""><img src="${esc(spriteUrl(top(3, "Kingambit")))}" alt="">`,
+      learn: () => `<img src="${esc(spriteUrl(top(0, "Rillaboom")))}" alt="">`,
     };
     main.innerHTML = `
       <h1>Quiz</h1>
-      <p class="sub">Train what matters in VGC: speed, damage, movepools and the metagame. Questions use current tournament usage and real Champions sets.</p>
+      <p class="sub">Train what matters in VGC: speed, damage and movepools, using current tournament usage and real Champions sets.</p>
       <div class="settings">
         <div class="grp"><span class="lbl">Pokémon</span><div class="seg" data-set="pool">
           ${[["top20", "Top 20"], ["top50", "Top 50"], ["all", "All in Champions"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${settings.pool === v}">${l}</button>`).join("")}</div></div>
         <div class="grp"><span class="lbl">Questions</span><div class="seg" data-set="length">
           ${[[10, "10"], [20, "20"], [0, "Endless"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${settings.length === v}">${l}</button>`).join("")}</div></div>
       </div>
-      <div class="modes">
-        <div class="mode mixed" role="button" tabindex="0" data-mixed>
-          <h2>Mixed</h2><p>Everything at once. Pick which kinds of questions show up:</p>
-          <div class="mixed-types">${Object.entries(TYPES).map(([k, t]) => `<button type="button" class="tchip" data-t="${k}" aria-pressed="${settings.mixed.includes(k)}">${esc(t.title)}</button>`).join("")}</div>
-          <div style="margin-top:auto;padding-top:8px"><button type="button" class="go" data-start-mixed>Start mixed quiz</button></div>
-        </div>
-        ${Object.entries(TYPES).map(([k, t]) => `<button type="button" class="mode" data-mode="${k}"><div class="art">${art[k]()}</div><h2>${esc(t.title)}</h2><p>${esc(t.blurb)}</p></button>`).join("")}
-      </div>
+      <section class="hero">
+        <h2>Mixed quiz</h2>
+        <p>Every kind of question, shuffled together. Tap to choose which ones show up.</p>
+        <div class="toggles">${ALL_TYPES.map((k) => `<button type="button" class="tog" data-t="${k}" aria-pressed="${settings.mixed.includes(k)}"><span class="ck">✓</span><span class="ic">${art[k]()}</span>${esc(TYPES[k].title)}</button>`).join("")}</div>
+        <div class="hero-go"><button type="button" class="go" data-start-mixed>Start mixed quiz</button><span data-mixcount></span></div>
+      </section>
+      <h2 class="section-h">Practice one kind</h2>
+      <div class="modes">${ALL_TYPES.map((k) => `<button type="button" class="mode" data-mode="${k}"><div class="art">${art[k]()}</div><h3>${esc(TYPES[k].title)}</h3><p>${esc(TYPES[k].blurb)}</p></button>`).join("")}</div>
       <h2 class="section-h">Flashcards</h2>
       <div class="decks">${Object.entries(DECKS).map(([k, d]) => {
         const n = (() => { try { return d.cards().length; } catch { return 0; } })();
-        const p = deckProgress(k); const learned = Object.values(p).filter((v) => v >= 2).length;
-        return `<button type="button" class="deck" data-deck="${k}"><b>${esc(d.title)}</b><span>${esc(d.note)} · ${Math.min(learned, n)} / ${n} learned</span><div class="meter"><i style="width:${n ? (Math.min(learned, n) / n) * 100 : 0}%"></i></div></button>`;
+        const learned = Math.min(n, Object.values(deckProgress(k)).filter((v) => v >= 2).length);
+        return `<button type="button" class="deck" data-deck="${k}"><b>${esc(d.title)}</b><span>${esc(d.note)} · ${learned} / ${n} learned</span><div class="meter"><i style="width:${n ? (learned / n) * 100 : 0}%"></i></div></button>`;
       }).join("")}</div>`;
+    const count = () => { main.querySelector("[data-mixcount]").textContent = `${settings.mixed.length} of ${ALL_TYPES.length} kinds on`; };
+    count();
     main.querySelectorAll("[data-set]").forEach((g) => g.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       const key = g.dataset.set;
       settings[key] = key === "length" ? +b.dataset.v : b.dataset.v;
       saveSettings();
       g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     })));
-    main.querySelectorAll(".tchip").forEach((b) => b.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const k = b.dataset.t;
-      const on = settings.mixed.includes(k);
+    main.querySelectorAll(".tog").forEach((b) => b.addEventListener("click", () => {
+      const k = b.dataset.t, on = settings.mixed.includes(k);
       if (on && settings.mixed.length === 1) return; // keep at least one
       settings.mixed = on ? settings.mixed.filter((x) => x !== k) : [...settings.mixed, k];
       saveSettings();
       b.setAttribute("aria-pressed", String(!on));
+      count();
     }));
-    main.querySelector("[data-start-mixed]").addEventListener("click", (e) => { e.stopPropagation(); startSession([...settings.mixed], "Mixed"); });
+    main.querySelector("[data-start-mixed]").addEventListener("click", () => startSession([...settings.mixed], "Mixed quiz"));
     main.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => startSession([b.dataset.mode], TYPES[b.dataset.mode].title)));
     main.querySelectorAll("[data-deck]").forEach((b) => b.addEventListener("click", () => flashcards(b.dataset.deck)));
     window.scrollTo({ top: 0 });
@@ -1038,16 +1193,14 @@
     for (const s of gen.species) {
       baseOf.set(s.name, s.baseSpecies || s.name);
       byId.set(toID(s.name), s.name);
-      const battleOnly = /-(Mega|Primal)/.test(s.name);
-      if (!battleOnly && (learnsets[toID(s.name)] || learnsets[toID(s.baseSpecies || s.name)])) legal.push(s.name);
+      if (!/-(Mega|Primal)/.test(s.name) && (learnsets[toID(s.name)] || learnsets[toID(s.baseSpecies || s.name)])) legal.push(s.name);
     }
     if (usage) {
       const pref = usage.preferred;
       const rows = Object.entries(usage.pokemon).filter(([, u]) => !pref || u.format === pref);
-      const teams = rows.reduce((n, [, u]) => n + (u.teams || 0), 0) / 6 || 1;
       for (const [id, u] of rows.sort((a, b) => (b[1].teams || 0) - (a[1].teams || 0))) {
         const name = byId.get(id);
-        if (name && !/-(Mega|Primal)/.test(name)) ranked.push({ name, teams: u.teams || 0, share: (u.teams || 0) / teams });
+        if (name && !/-(Mega|Primal)/.test(name)) ranked.push({ name, teams: u.teams || 0 });
       }
     }
     home();
