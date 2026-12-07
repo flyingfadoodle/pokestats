@@ -172,7 +172,7 @@
 
   /* simple stage: plain backdrop, big sprite (base stats, can it learn it) */
   .stage { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 22px 18px; background: linear-gradient(180deg, #f7f9fc, #eef2f7); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .stage img.spr { width: 128px; height: 128px; display: block; margin: 0 auto; filter: drop-shadow(0 6px 4px rgba(0,0,0,.12)); }
+  .stage img.spr { width: 192px; height: 192px; margin: -24px auto !important; display: block; margin: 0 auto; filter: drop-shadow(0 6px 4px rgba(0,0,0,.12)); }
   .stage .who { font-family: "Fira Sans Condensed", "Fira Sans", sans-serif; font-size: 24px; font-weight: 700; text-align: center; }
   .stage .types { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
   .stage .ask { font-size: 30px; font-weight: 700; color: var(--faint); }
@@ -201,11 +201,11 @@
   .deck .meter { height: 5px; background: #eee; border-radius: 3px; margin-top: 8px; overflow: hidden; }
   .deck .meter i { display: block; height: 100%; background: var(--good); }
   .flash { perspective: 1200px; max-width: 520px; margin: 0 auto; }
-  .flash-in { position: relative; min-height: 300px; transition: transform .45s; transform-style: preserve-3d; cursor: pointer; }
+  .flash-in { position: relative; min-height: 330px; transition: transform .45s; transform-style: preserve-3d; cursor: pointer; }
   .flash-in.flipped { transform: rotateY(180deg); }
   .face { position: absolute; inset: 0; backface-visibility: hidden; background: #fff; border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
   .face.back { transform: rotateY(180deg); }
-  .face img.spr { width: 120px; height: 120px; }
+  .face img.spr { width: 192px; height: 192px; margin: -24px 0 -16px; }
   .face .q { font-size: 20px; font-weight: 700; }
   .face .a { font-family: "Fira Sans Condensed", "Fira Sans", sans-serif; font-size: 44px; font-weight: 700; line-height: 1.05; }
   .face .note { color: var(--muted); font-size: 14px; }
@@ -226,6 +226,8 @@
   .plat.near { left: 4%; bottom: 3%; width: 38%; height: 20%; }
   .doubles .plat.far { right: 3%; width: 48%; }
   .doubles .plat.near { left: 1%; width: 56%; }
+  /* Sprites are 96x96 pixel art; when drawn larger, keep the pixels sharp instead of smoothing them. */
+  .mon, .stage img.spr, .megastage img.spr, .face img.spr { image-rendering: pixelated; }
   .mon { position: absolute; z-index: 3; filter: drop-shadow(0 4px 2px rgba(0,0,0,.18)); }
   .mon.far0 { right: 15%; top: 13%; height: 46%; }
   .mon.near0 { left: 11%; bottom: 8%; height: 58%; transform: scaleX(-1); }
@@ -336,12 +338,12 @@
   @keyframes windL { from { transform: translateX(310%); } to { transform: translateX(-110%); } }
 
   /* ---------- Mega Evolution reveal ---------- */
-  .megastage { position: relative; height: 300px; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 5%;
+  .megastage { position: relative; height: 320px; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 5%;
     background: radial-gradient(ellipse at 50% 55%, #4a2a73 0%, #1d1035 60%, #0e0820 100%); }
   .megastage::before { content: ""; position: absolute; left: 50%; top: 50%; width: 1600px; height: 1600px; margin: -800px 0 0 -800px; background: repeating-conic-gradient(rgba(255,255,255,.05) 0 6deg, transparent 6deg 18deg); animation: spin 40s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } } /* a full turn: seamless */
   .megastage .col { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; text-align: center; }
-  .megastage .col img.spr { width: 150px; height: 150px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
+  .megastage .col img.spr { width: 192px; height: 192px; margin: -20px 0 -14px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
   .megastage .lbl { font-weight: 700; font-size: 16px; }
   .megastage .val { font-size: 13px; opacity: .85; }
   .megastage .val b { font-size: 18px; }
@@ -349,12 +351,15 @@
   .megastage .stone img { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255,180,255,.9)); }
   .megastage .beam { width: 90px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, rgba(255,255,255,0), #ff9cf0, #8fd8ff, rgba(255,255,255,0)); background-size: 200% 100%; animation: beam 1.4s linear infinite; }
   @keyframes beam { from { background-position: 200% 0; } to { background-position: 0 0; } }
-  .ring { position: relative; width: 190px; height: 190px; display: flex; align-items: center; justify-content: center; }
+  .ring { position: relative; width: 210px; height: 210px; display: flex; align-items: center; justify-content: center; }
   .ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 5px; background: conic-gradient(#ff5ec4, #ffd35e, #5eff9b, #5ed2ff, #b45eff, #ff5ec4);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: spin 3s linear infinite; }
   .ring::after { content: ""; position: absolute; inset: 14px; border-radius: 50%; background: radial-gradient(circle, rgba(255,200,255,.35), transparent 70%); }
-  .ring img.spr { position: relative; z-index: 1; width: 150px; height: 150px; filter: brightness(0) drop-shadow(0 0 8px rgba(255,170,255,.9)); transition: filter .6s ease-out; }
+  .ring img.spr { position: relative; z-index: 1; width: 192px; height: 192px; filter: brightness(0) drop-shadow(0 0 8px rgba(255,170,255,.9)); transition: filter .6s ease-out; }
   .ring.revealed img.spr { filter: drop-shadow(0 0 10px rgba(255,170,255,.8)); }
+  /* (specific enough to win over the column's own sprite style) */
+  .megastage .col .ring img.spr { margin: 0; filter: brightness(0) drop-shadow(0 0 8px rgba(255,170,255,.9)); }
+  .megastage .col .ring.revealed img.spr { filter: drop-shadow(0 0 10px rgba(255,170,255,.8)); }
   .ring.revealed::after { animation: flash .7s ease-out; }
   @keyframes flash { from { background: radial-gradient(circle, rgba(255,255,255,1), rgba(255,200,255,.6) 50%, transparent 75%); } }
 
@@ -397,12 +402,12 @@
     .prompt { font-size: 18px; }
     .bar .stats { width: 100%; margin-left: 0; }
     .megastage { height: 230px; gap: 2%; }
-    .megastage .col img.spr, .ring img.spr { width: 92px; height: 92px; }
-    .ring { width: 120px; height: 120px; }
+    .megastage .col img.spr, .ring img.spr { width: 96px; height: 96px; margin: 0; }
+    .ring { width: 124px; height: 124px; }
     .megastage .beam { width: 36px; }
     .megastage .stone span { display: none; }
     .stage { gap: 16px; padding: 16px 12px; }
-    .stage img.spr { width: 96px; height: 96px; }
+    .stage img.spr { width: 96px; height: 96px; margin: 0 auto !important; }
     .movepill b { font-size: 20px; }
     .ladder { grid-template-columns: 58px minmax(0, 1fr); }
   }
