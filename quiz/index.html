@@ -264,6 +264,7 @@
   .hud .chip.up { background: #fde7e3; color: #c0391b; }
   .hud .chip.st { background: #f6e58d; color: #6b5800; }
   .hud .chip.tw { background: #d8f3ff; color: #0a6e99; }
+  .hud .chip.ab { background: #2f3542; color: #fff; }
   .hud .spd { margin-top: 3px; font-size: 12px; color: var(--muted); }
   .hud .spd b { color: var(--ink); font-size: 14px; }
   .doubles .hud { min-width: 150px; padding: 3px 8px 4px; }
@@ -650,16 +651,24 @@
   }
 
   // --- Speed duel ---
+  const AUTO_WEATHER = { Drought: "Sun", Drizzle: "Rain", "Sand Stream": "Sand", "Snow Warning": "Snow", "Orichalcum Pulse": "Sun" };
+  const AUTO_TERRAIN = { "Electric Surge": "Electric", "Grassy Surge": "Grassy", "Psychic Surge": "Psychic", "Misty Surge": "Misty", "Hadron Engine": "Electric" };
+  // Abilities that change Speed, and the field they need.
   const SPEED_ABILITY = { Chlorophyll: "Sun", "Swift Swim": "Rain", "Sand Rush": "Sand", "Slush Rush": "Snow" };
-  function speedOf(s, side) {
+  const WEATHER_OF = { Sun: "Sun", "Harsh Sunshine": "Sun", Rain: "Rain", "Heavy Rain": "Rain", Sand: "Sand", Snow: "Snow" };
+  const WEATHER_TAG = { Sun: "Harsh sunlight", Rain: "Rain", Sand: "Sandstorm", Snow: "Snow" };
+  function speedOf(s, side, field) {
     const p = mon(s);
     let v = p.stats.spe;
     const steps = [`${v} (${s.sps.spe} Spe SP, ${natureNote(s, "spe")})`];
     if (side.stage) { const b = side.stage; v = Math.floor(v * (b >= 0 ? (2 + b) / 2 : 2 / (2 - b))); steps.push(`${b > 0 ? "+" : "−"}${Math.abs(b)} Speed`); }
-    if (side.scarf) { v = Math.floor(v * 1.5); steps.push("×1.5 Choice Scarf"); }
-    if (side.weatherBoost) { v = v * 2; steps.push(`×2 ${s.ability}`); }
-    if (side.tailwind) { v = v * 2; steps.push("×2 Tailwind"); }
-    if (side.par) { v = Math.floor(v / 2); steps.push("×0.5 paralysis"); }
+    if (s.item === "Choice Scarf" && !side.itemUsed) { v = Math.floor(v * 1.5); steps.push("×1.5 Choice Scarf"); }
+    if (SPEED_ABILITY[s.ability] && SPEED_ABILITY[s.ability] === WEATHER_OF[field.weather]) { v *= 2; steps.push(`×2 ${s.ability} in ${WEATHER_TAG[SPEED_ABILITY[s.ability]].toLowerCase()}`); }
+    if (s.ability === "Surge Surfer" && field.terrain === "Electric") { v *= 2; steps.push("×2 Surge Surfer in Electric Terrain"); }
+    if (s.ability === "Unburden" && side.itemUsed) { v *= 2; steps.push("×2 Unburden (item used up)"); }
+    if (s.ability === "Quick Feet" && side.status) { v = Math.floor(v * 1.5); steps.push(`×1.5 Quick Feet (${side.status})`); }
+    if (side.tailwind) { v *= 2; steps.push("×2 Tailwind"); }
+    if (side.status === "paralyzed" && s.ability !== "Quick Feet") { v = Math.floor(v / 2); steps.push("×0.5 paralysis"); }
     return { v, steps };
   }
   function makeSpeed() {
@@ -667,39 +676,52 @@
     let a, b;
     for (let t = 0; t < 30; t++) { a = pick(P); b = pick(P); if (a !== b) break; }
     const A = setFor(a), B = setFor(b);
+    const S = { near: A, far: B };
     const sides = { near: {}, far: {} };
     const field = { weather: "", terrain: "", trickRoom: false, tailwind: null, tags: [] };
     const who = () => (Math.random() < 0.5 ? "near" : "far");
-    const roll = Math.random();
-    const weatherUser = [["near", A], ["far", B]].find(([, s]) => SPEED_ABILITY[s.ability]);
-    if (weatherUser && roll < 0.35) {
-      const [k, s] = weatherUser;
-      field.weather = SPEED_ABILITY[s.ability]; sides[k].weatherBoost = true; field.tags.push(field.weather === "Sun" ? "Harsh sunlight" : field.weather);
-    } else if (roll < 0.18) { field.tailwind = who(); sides[field.tailwind].tailwind = true; field.tags.push("Tailwind"); }
-    else if (roll < 0.34) { field.trickRoom = true; field.tags.push("Trick Room"); }
-    else if (roll < 0.47) { const k = who(); sides[k].stage = -1; sides[k].why = pick(["Icy Wind", "Electroweb", "Bulldoze"]); }
-    else if (roll < 0.56) { const k = who(); sides[k].stage = 1; sides[k].why = pick(["Dragon Dance", "Flame Charge", "Trailblaze"]); }
-    else if (roll < 0.64) { const k = who(); sides[k].par = true; }
-    else if (roll < 0.76) {
-      const k = who(), s = k === "near" ? A : B;
-      if (s.battle === s.species) { s.item = "Choice Scarf"; sides[k].scarf = true; }
+    // Like a real battle: weather and terrain from abilities come first.
+    for (const s of [A, B]) {
+      if (!field.weather && AUTO_WEATHER[s.ability]) { field.weather = AUTO_WEATHER[s.ability]; field.tags.push(`${WEATHER_TAG[field.weather]} (${s.ability})`); }
+      if (!field.terrain && AUTO_TERRAIN[s.ability]) { field.terrain = AUTO_TERRAIN[s.ability]; field.tags.push(`${field.terrain} Terrain (${s.ability})`); }
     }
-    if (A.item === "Choice Scarf") sides.near.scarf = true;
-    if (B.item === "Choice Scarf") sides.far.scarf = true;
-    if (Math.random() < 0.3 && !field.weather && !field.trickRoom) field.terrain = pick(["Grassy", "Electric", "Psychic", "Misty"]); // scenery
-    const sa = speedOf(A, sides.near), sb = speedOf(B, sides.far);
+    // A Speed ability gets its chance to shine about half the time.
+    const abilityUser = shuffle(["near", "far"]).find((k) => {
+      const ab = S[k].ability;
+      return SPEED_ABILITY[ab] || ab === "Surge Surfer" || ab === "Unburden" || ab === "Quick Feet";
+    });
+    let roll = Math.random();
+    if (abilityUser && Math.random() < 0.5) {
+      const k = abilityUser, ab = S[k].ability;
+      if (SPEED_ABILITY[ab] && !field.weather) { field.weather = SPEED_ABILITY[ab]; field.tags.push(WEATHER_TAG[field.weather]); }
+      else if (ab === "Surge Surfer" && !field.terrain) { field.terrain = "Electric"; field.tags.push("Electric Terrain"); }
+      else if (ab === "Unburden" && S[k].item) sides[k].itemUsed = true;
+      else if (ab === "Quick Feet") sides[k].status = pick(["burned", "paralyzed", "poisoned"]);
+      roll = 1; // no other twist this time
+    }
+    if (roll < 0.16) { field.tailwind = who(); sides[field.tailwind].tailwind = true; field.tags.push("Tailwind"); }
+    else if (roll < 0.32) { field.trickRoom = true; field.tags.push("Trick Room"); }
+    else if (roll < 0.45) { const k = who(); sides[k].stage = -1; sides[k].why = pick(["Icy Wind", "Electroweb", "Bulldoze"]); }
+    else if (roll < 0.54) { const k = who(); sides[k].stage = 1; sides[k].why = pick(["Dragon Dance", "Flame Charge", "Trailblaze"]); }
+    else if (roll < 0.62) { const k = who(); sides[k].status = "paralyzed"; }
+    else if (roll < 0.74) { const k = who(); if (S[k].battle === S[k].species && S[k].ability !== "Unburden") S[k].item = "Choice Scarf"; }
+    if (Math.random() < 0.3 && !field.weather && !field.terrain && !field.trickRoom) field.terrain = pick(["Grassy", "Electric", "Psychic", "Misty"]); // scenery (still counts)
+    const sa = speedOf(A, sides.near, field), sb = speedOf(B, sides.far, field);
     const correct = sa.v === sb.v ? 2 : (sa.v > sb.v) !== field.trickRoom ? 0 : 1;
+    const STATUS_CHIP = { paralyzed: "PAR", burned: "BRN", poisoned: "PSN" };
     const chips = (s, side) => [
+      [s.ability, "ab"],
       side.stage ? [`Spe ${side.stage > 0 ? "+1" : "−1"}${side.why ? " (" + side.why + ")" : ""}`, side.stage > 0 ? "up" : "down"] : null,
-      side.par ? ["PAR", "st"] : null,
+      side.status ? [STATUS_CHIP[side.status], "st"] : null,
+      side.itemUsed ? [`${s.item} used up`, "down"] : null,
       side.tailwind ? ["Tailwind", "tw"] : null,
       [`${s.nature} · ${s.sps.spe} Spe SP`, ""],
     ].filter(Boolean);
     const sp = (r) => `<div class="spd" hidden data-reveal>Speed <b>${r.v}</b></div>`;
     const sc = scene({
       ...field,
-      near: [{ species: A.battle, item: A.item, mega: A.battle !== A.species, chips: chips(A, sides.near), extra: sp(sa) }],
-      far: [{ species: B.battle, item: B.item, mega: B.battle !== B.species, chips: chips(B, sides.far), extra: sp(sb) }],
+      near: [{ species: A.battle, item: sides.near.itemUsed ? "" : A.item, mega: A.battle !== A.species, chips: chips(A, sides.near), extra: sp(sa) }],
+      far: [{ species: B.battle, item: sides.far.itemUsed ? "" : B.item, mega: B.battle !== B.species, chips: chips(B, sides.far), extra: sp(sb) }],
       middle: '<div class="vs">VS</div>',
       text: field.trickRoom ? "The dimensions are twisted. Who moves first?" : "Both use a move. Who moves first?",
     });
@@ -894,8 +916,6 @@
   }
 
   // --- Does it KO? (clear yes or no only; singles and doubles) ---
-  const AUTO_WEATHER = { Drought: "Sun", Drizzle: "Rain", "Sand Stream": "Sand", "Snow Warning": "Snow", "Orichalcum Pulse": "Sun" };
-  const AUTO_TERRAIN = { "Electric Surge": "Electric", "Grassy Surge": "Grassy", "Psychic Surge": "Psychic", "Misty Surge": "Misty", "Hadron Engine": "Electric" };
   function makeKO() {
     const P = pool();
     const want = Math.random() < 0.45 ? "yes" : "no";
@@ -911,7 +931,9 @@
       const spreads = damaging.filter((m) => /allAdjacent/.test(gen.moves.get(toID(m)).target || ""));
       const moveName = doubles && spreads.length && Math.random() < 0.6 ? pick(spreads) : pick(damaging);
       const everyone = [A, D, AP, DP].filter(Boolean);
-      const weather = everyone.map((s) => AUTO_WEATHER[s.ability]).find(Boolean) || "";
+      let weather = everyone.map((s) => AUTO_WEATHER[s.ability]).find(Boolean) || "";
+      const needs = { "Sand Force": "Sand", "Solar Power": "Sun", "Sand Rush": "Sand" }[A.ability];
+      if (!weather && needs && A.ability !== "Sand Rush" && Math.random() < 0.6) weather = needs; // e.g. Excadrill's Sand Force in sand
       const terrain = everyone.map((s) => AUTO_TERRAIN[s.ability]).find(Boolean) || "";
       try {
         const atk = mon(A), def = mon(D);
@@ -935,15 +957,15 @@
     const hitsAlly = doubles && target === "allAdjacent";
     let desc = ""; try { desc = r.desc(); } catch {}
     const pct = (n) => (Math.floor((n / maxHP) * 1000) / 10).toFixed(1); // Showdown's rounding
-    const tags = [doubles ? "Doubles" : "Singles", weather && (weather === "Sun" ? "Harsh sunlight" : weather), terrain && terrain + " Terrain"].filter(Boolean);
+    const tags = [doubles ? "Doubles" : "Singles", weather && WEATHER_TAG[weather], terrain && terrain + " Terrain"].filter(Boolean);
     const hpbar = `<div class="hp"><span class="l">HP</span><span class="t"><i data-hp></i></span><span class="pc" data-hppc>100%</span></div>`;
     // The stats that matter for this hit: the attacker's attacking stat, the defender's HP and defense.
     const offStat = mv.category === "Special" ? "spa" : "atk";
     const defStat = mv.category === "Special" ? "spd" : "def";
     const hitSpread = (s, keys) => keys.map((k) => `${s.sps[k] || 0} ${STAT_SHORT[k]}`).join(" / ");
-    const near = [{ species: A.battle, item: A.item, mega: A.battle !== A.species, chips: [[A.ability, ""], [`${A.nature} · ${hitSpread(A, [offStat])} SP`, ""]] }];
-    const far = [{ species: D.battle, item: D.item, mega: D.battle !== D.species, chips: [[D.ability, ""], [`${D.nature} · ${hitSpread(D, ["hp", defStat])} SP`, ""]], extra: hpbar, target: true }];
-    if (doubles) { near.push({ species: AP.battle, item: AP.item, partner: true }); far.push({ species: DP.battle, item: DP.item, partner: true }); }
+    const near = [{ species: A.battle, item: A.item, mega: A.battle !== A.species, chips: [[A.ability, "ab"], [`${A.nature} · ${hitSpread(A, [offStat])} SP`, ""]] }];
+    const far = [{ species: D.battle, item: D.item, mega: D.battle !== D.species, chips: [[D.ability, "ab"], [`${D.nature} · ${hitSpread(D, ["hp", defStat])} SP`, ""]], extra: hpbar, target: true }];
+    if (doubles) { near.push({ species: AP.battle, item: AP.item, partner: true, chips: [[AP.ability, "ab"]] }); far.push({ species: DP.battle, item: DP.item, partner: true, chips: [[DP.ability, "ab"]] }); }
     const to = spread ? ["far0", "far1", ...(hitsAlly ? ["near1"] : [])] : ["far0"];
     const meta = `${mv.category} · ${mv.basePower} power${spread ? (hitsAlly ? " · hits all others" : " · hits both foes") : ""}`;
     const sc = scene({
