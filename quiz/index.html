@@ -531,6 +531,8 @@
   function mon(s, extra = {}) {
     return new Calc.Pokemon(gen, s.battle, { nature: s.nature, ability: s.ability, item: s.item || undefined, evs: { ...s.sps }, ...extra });
   }
+  // A set's spread as stat points (Champions' EVs), e.g. "2 HP / 32 Atk / 32 Spe".
+  const spreadText = (s) => STATS.filter((k) => s.sps[k]).map((k) => `${s.sps[k]} ${STAT_SHORT[k]}`).join(" / ") || "no SP";
   const natureNote = (s, stat) => {
     const n = gen.natures.get(toID(s.nature));
     return n && n.plus !== n.minus ? (n.plus === stat ? `+${STAT_SHORT[stat]} nature` : n.minus === stat ? `−${STAT_SHORT[stat]} nature` : "neutral nature") : "neutral nature";
@@ -652,7 +654,7 @@
   function speedOf(s, side) {
     const p = mon(s);
     let v = p.stats.spe;
-    const steps = [`${v} (31 IV, ${s.sps.spe} SP, ${natureNote(s, "spe")})`];
+    const steps = [`${v} (${s.sps.spe} Spe SP, ${natureNote(s, "spe")})`];
     if (side.stage) { const b = side.stage; v = Math.floor(v * (b >= 0 ? (2 + b) / 2 : 2 / (2 - b))); steps.push(`${b > 0 ? "+" : "−"}${Math.abs(b)} Speed`); }
     if (side.scarf) { v = Math.floor(v * 1.5); steps.push("×1.5 Choice Scarf"); }
     if (side.weatherBoost) { v = v * 2; steps.push(`×2 ${s.ability}`); }
@@ -691,7 +693,7 @@
       side.stage ? [`Spe ${side.stage > 0 ? "+1" : "−1"}${side.why ? " (" + side.why + ")" : ""}`, side.stage > 0 ? "up" : "down"] : null,
       side.par ? ["PAR", "st"] : null,
       side.tailwind ? ["Tailwind", "tw"] : null,
-      [`${s.nature} · ${s.sps.spe} Spe SP · 31 IV`, ""],
+      [`${s.nature} · ${s.sps.spe} Spe SP`, ""],
     ].filter(Boolean);
     const sp = (r) => `<div class="spd" hidden data-reveal>Speed <b>${r.v}</b></div>`;
     const sc = scene({
@@ -705,7 +707,7 @@
     return choiceQ({
       type: "speed", scene: sc,
       prompt: "Who moves first?",
-      sub: (field.trickRoom ? "Trick Room is up: slower Pokémon move first." : "Same priority, so the faster Pokémon goes first.") + " Level 50, all IVs 31.",
+      sub: (field.trickRoom ? "Trick Room is up: slower Pokémon move first." : "Same priority, so the faster Pokémon goes first.") + " SP = stat points, Champions' EVs.",
       choices: [
         { html: `<img class="spr" src="${esc(spriteUrl(A.battle))}" alt="">${esc(nA)}`, ok: correct === 0 },
         { html: `<img class="spr" src="${esc(spriteUrl(B.battle))}" alt="">${esc(nB)}`, ok: correct === 1 },
@@ -935,8 +937,12 @@
     const pct = (n) => (Math.floor((n / maxHP) * 1000) / 10).toFixed(1); // Showdown's rounding
     const tags = [doubles ? "Doubles" : "Singles", weather && (weather === "Sun" ? "Harsh sunlight" : weather), terrain && terrain + " Terrain"].filter(Boolean);
     const hpbar = `<div class="hp"><span class="l">HP</span><span class="t"><i data-hp></i></span><span class="pc" data-hppc>100%</span></div>`;
-    const near = [{ species: A.battle, item: A.item, mega: A.battle !== A.species, chips: [[A.ability, ""]] }];
-    const far = [{ species: D.battle, item: D.item, mega: D.battle !== D.species, chips: [[D.ability, ""]], extra: hpbar, target: true }];
+    // The stats that matter for this hit: the attacker's attacking stat, the defender's HP and defense.
+    const offStat = mv.category === "Special" ? "spa" : "atk";
+    const defStat = mv.category === "Special" ? "spd" : "def";
+    const hitSpread = (s, keys) => keys.map((k) => `${s.sps[k] || 0} ${STAT_SHORT[k]}`).join(" / ");
+    const near = [{ species: A.battle, item: A.item, mega: A.battle !== A.species, chips: [[A.ability, ""], [`${A.nature} · ${hitSpread(A, [offStat])} SP`, ""]] }];
+    const far = [{ species: D.battle, item: D.item, mega: D.battle !== D.species, chips: [[D.ability, ""], [`${D.nature} · ${hitSpread(D, ["hp", defStat])} SP`, ""]], extra: hpbar, target: true }];
     if (doubles) { near.push({ species: AP.battle, item: AP.item, partner: true }); far.push({ species: DP.battle, item: DP.item, partner: true }); }
     const to = spread ? ["far0", "far1", ...(hitsAlly ? ["near1"] : [])] : ["far0"];
     const meta = `${mv.category} · ${mv.basePower} power${spread ? (hitsAlly ? " · hits all others" : " · hits both foes") : ""}`;
@@ -945,7 +951,7 @@
       move: { name: moveName, type: usedType, by: nameOf(A.battle), meta, from: "near0", to, target: "far0" },
       text: `${esc(nameOf(A.battle))} used ${esc(moveName)}!`,
     });
-    const notes = [doubles ? "Doubles battle" : "Singles battle", spread ? "spread move, so 25% less damage" : "", "standard Champions sets", "Level 50, all IVs 31"].filter(Boolean).join(" · ");
+    const notes = [doubles ? "Doubles battle" : "Singles battle", spread ? "spread move, so 25% less damage" : "", "standard Champions sets (SP = stat points, Champions' EVs)"].filter(Boolean).join(" · ");
     return choiceQ({
       type: "ko", scene: sc,
       prompt: `Does ${esc(nameOf(A.battle))}'s ${esc(moveName)} KO ${esc(nameOf(D.battle))} from full HP?`,
@@ -968,7 +974,8 @@
           if (kind === "yes") setTimeout(() => { el.querySelector(".mon.far0").classList.add("faint"); el.querySelectorAll(".reticle").forEach((x) => x.remove()); }, 900);
         });
       },
-      why: () => `<div><b>${pct(lo)}–${pct(hi)}%</b> (${lo}–${hi} of ${maxHP} HP): ${kind === "yes" ? "a guaranteed KO" : "never a KO from full HP"}.</div>${desc ? `<div style="color:var(--muted)">${esc(desc)}</div>` : ""}
+      why: () => `<div><b>${pct(lo)}–${pct(hi)}%</b> (${lo}–${hi} of ${maxHP} HP): ${kind === "yes" ? "a guaranteed KO" : "never a KO from full HP"}.</div>
+        <div><b>${esc(nameOf(A.battle))}</b>: ${esc(A.nature)}, ${spreadText(A)} SP${A.item ? `, ${esc(A.item)}` : ""} · <b>${esc(nameOf(D.battle))}</b>: ${esc(D.nature)}, ${spreadText(D)} SP${D.item ? `, ${esc(D.item)}` : ""}</div>${desc ? `<div style="color:var(--muted)">${esc(desc)}</div>` : ""}
         <div><a href="../calc/#a=${esc(toID(A.battle))}" style="color:var(--link)">Try it in the damage calc →</a></div>`,
     });
   }
@@ -1066,7 +1073,7 @@
 
   // ---------- flashcards ----------
   const DECKS = {
-    speed: { title: "Base Speed", note: "Top Pokémon's base Speed", cards: () => ranked.slice(0, 50).map((r) => ({ id: r.name, species: r.name, q: "Base Speed?", a: String(gen.species.get(toID(r.name)).baseStats.spe), note: `Max Speed (31 IV, 32 SP, +Spe nature): ${mon({ ...setFor(r.name), battle: r.name, nature: "Jolly", sps: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 32 } }).stats.spe}` })) },
+    speed: { title: "Base Speed", note: "Top Pokémon's base Speed", cards: () => ranked.slice(0, 50).map((r) => ({ id: r.name, species: r.name, q: "Base Speed?", a: String(gen.species.get(toID(r.name)).baseStats.spe), note: `Max Speed (32 Spe SP, +Spe nature): ${mon({ ...setFor(r.name), battle: r.name, nature: "Jolly", sps: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 32 } }).stats.spe}` })) },
     mega: { title: "Mega Speed", note: "Base Speed after Mega Evolution", cards: () => megas().map((m) => ({ id: m.mega, species: m.mega, q: "Base Speed?", a: String(gen.species.get(toID(m.mega)).baseStats.spe), note: `${m.base}: ${gen.species.get(toID(m.base)).baseStats.spe}` })) },
   };
   const deckProgress = (key) => store.get("quiz.flash." + key, {});

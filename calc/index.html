@@ -625,8 +625,8 @@
       <div class="row1"><label class="f">Current HP</label>
         <div class="hp-row"><input type="range" class="hpr" min="1" max="100" value="${st.hpPct}"><input type="number" class="hpn" min="1" max="100" value="${st.hpPct}"><span>%</span></div></div>
       <table class="stats">
-        <caption class="fixed">Level 50 · all IVs 31 <span>(fixed in Champions)</span></caption>
-        <thead><tr><th>Stat</th><th class="r">Base</th><th class="r">SP</th><th class="r">Stage</th><th class="r">Value</th></tr></thead>
+        <caption class="fixed">SP = stat points, Champions' EVs <span>· max 32 per stat, 66 total (1 SP ≈ 8 EVs)</span></caption>
+        <thead><tr><th>Stat</th><th class="r">Base</th><th class="r" title="Stat points: Champions' version of EVs">SP (EVs)</th><th class="r">Stage</th><th class="r">Value</th></tr></thead>
         <tbody>
           ${STATS.map((s) => `<tr>
             <td class="nm">${STAT_NAME[s]}${nat && nat.plus !== nat.minus && nat.plus === s ? ' <span class="plus">+</span>' : ""}${nat && nat.plus !== nat.minus && nat.minus === s ? ' <span class="minus">−</span>' : ""}</td>
