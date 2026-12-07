@@ -652,7 +652,7 @@
   function speedOf(s, side) {
     const p = mon(s);
     let v = p.stats.spe;
-    const steps = [`${v} (${s.sps.spe} SP, ${natureNote(s, "spe")})`];
+    const steps = [`${v} (31 IV, ${s.sps.spe} SP, ${natureNote(s, "spe")})`];
     if (side.stage) { const b = side.stage; v = Math.floor(v * (b >= 0 ? (2 + b) / 2 : 2 / (2 - b))); steps.push(`${b > 0 ? "+" : "−"}${Math.abs(b)} Speed`); }
     if (side.scarf) { v = Math.floor(v * 1.5); steps.push("×1.5 Choice Scarf"); }
     if (side.weatherBoost) { v = v * 2; steps.push(`×2 ${s.ability}`); }
@@ -691,7 +691,7 @@
       side.stage ? [`Spe ${side.stage > 0 ? "+1" : "−1"}${side.why ? " (" + side.why + ")" : ""}`, side.stage > 0 ? "up" : "down"] : null,
       side.par ? ["PAR", "st"] : null,
       side.tailwind ? ["Tailwind", "tw"] : null,
-      [`${s.nature} · ${s.sps.spe} Spe SP`, ""],
+      [`${s.nature} · ${s.sps.spe} Spe SP · 31 IV`, ""],
     ].filter(Boolean);
     const sp = (r) => `<div class="spd" hidden data-reveal>Speed <b>${r.v}</b></div>`;
     const sc = scene({
@@ -705,7 +705,7 @@
     return choiceQ({
       type: "speed", scene: sc,
       prompt: "Who moves first?",
-      sub: field.trickRoom ? "Trick Room is up: slower Pokémon move first." : "Same priority, so the faster Pokémon goes first.",
+      sub: (field.trickRoom ? "Trick Room is up: slower Pokémon move first." : "Same priority, so the faster Pokémon goes first.") + " Level 50, all IVs 31.",
       choices: [
         { html: `<img class="spr" src="${esc(spriteUrl(A.battle))}" alt="">${esc(nA)}`, ok: correct === 0 },
         { html: `<img class="spr" src="${esc(spriteUrl(B.battle))}" alt="">${esc(nB)}`, ok: correct === 1 },
@@ -945,7 +945,7 @@
       move: { name: moveName, type: usedType, by: nameOf(A.battle), meta, from: "near0", to, target: "far0" },
       text: `${esc(nameOf(A.battle))} used ${esc(moveName)}!`,
     });
-    const notes = [doubles ? "Doubles battle" : "Singles battle", spread ? "spread move, so 25% less damage" : "", "standard Champions sets"].filter(Boolean).join(" · ");
+    const notes = [doubles ? "Doubles battle" : "Singles battle", spread ? "spread move, so 25% less damage" : "", "standard Champions sets", "Level 50, all IVs 31"].filter(Boolean).join(" · ");
     return choiceQ({
       type: "ko", scene: sc,
       prompt: `Does ${esc(nameOf(A.battle))}'s ${esc(moveName)} KO ${esc(nameOf(D.battle))} from full HP?`,
@@ -1066,7 +1066,7 @@
 
   // ---------- flashcards ----------
   const DECKS = {
-    speed: { title: "Base Speed", note: "Top Pokémon's base Speed", cards: () => ranked.slice(0, 50).map((r) => ({ id: r.name, species: r.name, q: "Base Speed?", a: String(gen.species.get(toID(r.name)).baseStats.spe), note: `Max Speed with a +Spe nature: ${mon({ ...setFor(r.name), battle: r.name, nature: "Jolly", sps: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 32 } }).stats.spe}` })) },
+    speed: { title: "Base Speed", note: "Top Pokémon's base Speed", cards: () => ranked.slice(0, 50).map((r) => ({ id: r.name, species: r.name, q: "Base Speed?", a: String(gen.species.get(toID(r.name)).baseStats.spe), note: `Max Speed (31 IV, 32 SP, +Spe nature): ${mon({ ...setFor(r.name), battle: r.name, nature: "Jolly", sps: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 32 } }).stats.spe}` })) },
     mega: { title: "Mega Speed", note: "Base Speed after Mega Evolution", cards: () => megas().map((m) => ({ id: m.mega, species: m.mega, q: "Base Speed?", a: String(gen.species.get(toID(m.mega)).baseStats.spe), note: `${m.base}: ${gen.species.get(toID(m.base)).baseStats.spe}` })) },
   };
   const deckProgress = (key) => store.get("quiz.flash." + key, {});

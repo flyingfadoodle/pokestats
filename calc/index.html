@@ -167,6 +167,8 @@
   .stats td.val { font-weight: 700; width: 48px; font-size: 16px; }
   .stats input { width: 54px; height: 28px; text-align: right; padding: 0 6px; }
   .stats select { width: 58px; height: 28px; padding: 0 2px; }
+  .stats caption.fixed { caption-side: top; text-align: left; font-size: 12px; font-weight: 600; color: var(--ink); background: #f4f6f9; border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px; margin-bottom: 6px; }
+  .stats caption.fixed span { color: var(--muted); font-weight: 400; }
   .stats .sptotal { font-size: 12px; color: var(--muted); text-align: right; padding-top: 6px; }
   .stats .sptotal.over { color: var(--bad); font-weight: 700; }
   .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
@@ -623,6 +625,7 @@
       <div class="row1"><label class="f">Current HP</label>
         <div class="hp-row"><input type="range" class="hpr" min="1" max="100" value="${st.hpPct}"><input type="number" class="hpn" min="1" max="100" value="${st.hpPct}"><span>%</span></div></div>
       <table class="stats">
+        <caption class="fixed">Level 50 · all IVs 31 <span>(fixed in Champions)</span></caption>
         <thead><tr><th>Stat</th><th class="r">Base</th><th class="r">SP</th><th class="r">Stage</th><th class="r">Value</th></tr></thead>
         <tbody>
           ${STATS.map((s) => `<tr>
