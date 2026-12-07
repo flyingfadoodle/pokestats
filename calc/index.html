@@ -389,6 +389,7 @@
     st.item = u && u.items && u.items[0] ? u.items[0][0] : "";
     if (!gen.items.get(Calc.toID(st.item))) st.item = "";
     st.moves = ((u && u.moves) || []).map((m) => m[0]).filter((m) => gen.moves.get(Calc.toID(m))).slice(0, 4);
+    st.moves.push(...suggestedMoves(species, st.moves));
     while (st.moves.length < 4) st.moves.push("");
     st.set = -1;
     return st;
@@ -463,6 +464,15 @@
     state.sides.a = sent || defaultState(top[0] || "Incineroar");
     state.sides.d = defaultState((sent ? top[0] : top[1]) || "Garchomp");
     build();
+    // A hand-off can also arrive while the calculator is already open (same tab, new #a=).
+    window.addEventListener("hashchange", () => {
+      const next = fromProfile();
+      if (!next) return;
+      state.sides.a = next;
+      if (state.sides.d.species === next.species) state.sides.d = defaultState(topSpecies(3).find((n) => n !== next.species) || "Garchomp");
+      state.move = 0;
+      build();
+    });
   }).catch((e) => { main.innerHTML = `<div class="loading">Couldn't load the calculator: ${esc(e.message)}</div>`; });
 
   // A profile's "Damage calc" button links to calc/#a=<id>, the id of the form tab it was on.
@@ -652,6 +662,37 @@
     </div>`;
   }
 
+
+  // Strongest sensible attacks a Pokémon can learn in Champions: its own types first, then coverage.
+  // Used when it has no preset set and no tournament usage to start from.
+  const AVOID_MOVES = new Set(["Hyper Beam", "Giga Impact", "Blast Burn", "Frenzy Plant", "Hydro Cannon", "Rock Wrecker", "Roar of Time", "Prismatic Laser", "Eternabeam", "Meteor Assault",
+    "Explosion", "Self-Destruct", "Misty Explosion", "Final Gambit", "Memento", "Focus Punch", "Last Resort", "Dream Eater", "Future Sight", "Doom Desire", "Belch", "Fling", "Natural Gift",
+    "Sky Attack", "Solar Beam", "Solar Blade", "Meteor Beam", "Electro Shot", "Skull Bash", "Razor Wind", "Freeze Shock", "Ice Burn", "Geomancy", "Bide", "Counter", "Mirror Coat", "Metal Burst",
+    "Comeuppance", "Endeavor", "Fissure", "Guillotine", "Horn Drill", "Sheer Cold", "Snore", "Synchronoise", "Steel Roller", "Shell Trap", "Beak Blast", "Spit Up", "Rollout", "Ice Ball",
+    "Uproar", "Burn Up", "Zap Cannon", "Inferno", "Dynamic Punch", "Double Shock", "Dig", "Dive", "Fly", "Bounce", "Phantom Force", "Shadow Force", "Sky Drop", "Hyperspace Fury", "Struggle", "Dynamax Cannon", "Behemoth Blade", "Behemoth Bash"]);
+  function suggestedMoves(species, have = []) {
+    const base = baseOf.get(species) || species;
+    const ids = learnsets[Calc.toID(species)] || learnsets[Calc.toID(base)] || learnsets[Calc.toID(species.split("-")[0])];
+    const sp = gen.species.get(Calc.toID(species));
+    if (!ids || !sp) return [];
+    const physical = sp.baseStats.atk >= sp.baseStats.spa;
+    const scored = [];
+    for (const id of ids) {
+      const m = gen.moves.get(id);
+      if (!m || m.category === "Status" || !m.basePower || m.basePower < 40 || AVOID_MOVES.has(m.name) || have.includes(m.name)) continue;
+      const hits = m.multihit ? (Array.isArray(m.multihit) ? 3 : m.multihit) : 1;
+      const stab = sp.types.includes(m.type) ? 1.5 : 1;
+      const side = (m.category === "Physical") === physical ? 1 : 0.55;
+      scored.push({ name: m.name, type: m.type, stab: stab > 1, score: Math.min(150, m.basePower * hits) * stab * side });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const out = [], types = new Set(have.map((n) => gen.moves.get(Calc.toID(n))?.type));
+    for (const pass of [true, false]) // own types first, then coverage; one move per type
+      for (const m of scored) { if (out.length + have.length >= 4) break; if (m.stab === pass && !types.has(m.type)) { out.push(m.name); types.add(m.type); } }
+    for (const m of scored) { if (out.length + have.length >= 4) break; if (!out.includes(m.name)) out.push(m.name); }
+    return out;
+  }
+
   // ---------- move picker ----------
   // Moves this Pokémon can learn in Champions (Showdown's champions movepools). A form without its
   // own list (a Mega, say) uses its base Pokémon's. null = no list known, so every move is allowed.
@@ -768,11 +809,14 @@
     const mb = el.querySelector(".megabtn");
     if (mb) mb.addEventListener("click", () => { st().mega = !st().mega; redrawAuto(); });
     const hpr = el.querySelector(".hpr"), hpn = el.querySelector(".hpn");
-    const setHp = (v) => { v = Math.max(1, Math.min(100, Math.round(+v || 100))); st().hpPct = v; hpr.value = v; hpn.value = v; calc(); };
+    const setHp = (v) => { v = Number.isFinite(+v) && String(v).trim() !== "" ? Math.max(1, Math.min(100, Math.round(+v))) : 100; st().hpPct = v; hpr.value = v; hpn.value = v; calc(); };
     hpr.addEventListener("input", () => setHp(hpr.value));
     hpn.addEventListener("change", () => setHp(hpn.value));
     el.querySelectorAll(".spin").forEach((inp) => inp.addEventListener("change", () => {
-      st().sps[inp.dataset.stat] = Math.max(0, Math.min(SP_MAX, Math.round(+inp.value || 0)));
+      // Champions rules: at most 32 in a stat and 66 in total, so a box can only take what's left.
+      const k = inp.dataset.stat;
+      const others = STATS.reduce((n, x) => n + (x === k ? 0 : +st().sps[x] || 0), 0);
+      st().sps[k] = Math.max(0, Math.min(SP_MAX, SP_TOTAL - others, Math.round(+inp.value || 0)));
       custom(); refreshStats(el, key); calc();
     }));
     el.querySelectorAll(".stage").forEach((sel) => sel.addEventListener("change", () => {
@@ -857,7 +901,7 @@
       defenderSide: { isReflect: state.reflect, isLightScreen: state.lightScreen, isAuroraVeil: state.auroraVeil, isFriendGuard: state.friendGuard },
     });
   }
-  const pct = (n, max) => (Math.round((n / max) * 1000) / 10).toFixed(1);
+  const pct = (n, max) => (Math.floor((n / max) * 1000) / 10).toFixed(1); // rounds down, like Showdown
 
   // The move as used: Weather Ball in sun is a Fire move, -ate abilities change types, etc.
   const moveType = (x) => (x.r && x.r.move && x.r.move.type) || x.mv.type;
@@ -926,14 +970,8 @@
       }).catch(() => {});
     });
   }
-  // Speed in battle: stat stages, Choice Scarf and paralysis (halves Speed).
-  function battleSpeed(p) {
-    const b = p.boosts.spe || 0;
-    let s = Math.floor(p.stats.spe * (b >= 0 ? (2 + b) / 2 : 2 / (2 - b)));
-    if (p.item === "Choice Scarf") s = Math.floor(s * 1.5);
-    if (p.status === "par") s = Math.floor(s / 2);
-    return s;
-  }
+  // Speed in battle, from Showdown's own function: stages, Scarf, weather/terrain abilities, paralysis.
+  const battleSpeed = (p) => Calc.getFinalSpeed(gen, p, field(), new Calc.Side({}));
   function speedLine(a, d) {
     const sa = battleSpeed(a), sd = battleSpeed(d);
     const who = sa === sd ? "speed tie" : sa > sd ? "attacker first" : "defender first";

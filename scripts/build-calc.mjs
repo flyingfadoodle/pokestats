@@ -40,6 +40,7 @@ fs.writeFileSync(entry, [
   "export {Field, Side} from './field';",
   "export {Generations} from './data/index';",
   "export {toID} from './util';",
+  "export {getFinalSpeed} from './mechanics/util';",
 ].join("\n"));
 const out = path.join(os.tmpdir(), "pokestats-calc-engine.js");
 try {

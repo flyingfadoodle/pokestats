@@ -529,11 +529,43 @@
       s.ability = abilitiesFor(species)[0] || "";
       s.item = u && u.items && u.items[0] && gen.items.get(toID(u.items[0][0])) ? u.items[0][0] : "";
       s.moves = ((u && u.moves) || []).map((m) => m[0]).filter((m) => gen.moves.get(toID(m))).slice(0, 4);
+      s.moves.push(...suggestedMoves(species, s.moves));
     }
     s.battle = megaFormFor(species, s.item) || species;
     if (s.battle !== species) s.ability = Object.values(gen.species.get(toID(s.battle)).abilities || {})[0] || s.ability;
     return s;
   }
+
+  // Strongest sensible attacks a Pokémon can learn in Champions: its own types first, then coverage.
+  // Used when it has no preset set and no tournament usage to start from.
+  const AVOID_MOVES = new Set(["Hyper Beam", "Giga Impact", "Blast Burn", "Frenzy Plant", "Hydro Cannon", "Rock Wrecker", "Roar of Time", "Prismatic Laser", "Eternabeam", "Meteor Assault",
+    "Explosion", "Self-Destruct", "Misty Explosion", "Final Gambit", "Memento", "Focus Punch", "Last Resort", "Dream Eater", "Future Sight", "Doom Desire", "Belch", "Fling", "Natural Gift",
+    "Sky Attack", "Solar Beam", "Solar Blade", "Meteor Beam", "Electro Shot", "Skull Bash", "Razor Wind", "Freeze Shock", "Ice Burn", "Geomancy", "Bide", "Counter", "Mirror Coat", "Metal Burst",
+    "Comeuppance", "Endeavor", "Fissure", "Guillotine", "Horn Drill", "Sheer Cold", "Snore", "Synchronoise", "Steel Roller", "Shell Trap", "Beak Blast", "Spit Up", "Rollout", "Ice Ball",
+    "Uproar", "Burn Up", "Zap Cannon", "Inferno", "Dynamic Punch", "Double Shock", "Dig", "Dive", "Fly", "Bounce", "Phantom Force", "Shadow Force", "Sky Drop", "Hyperspace Fury", "Struggle", "Dynamax Cannon", "Behemoth Blade", "Behemoth Bash"]);
+  function suggestedMoves(species, have = []) {
+    const base = baseOf.get(species) || species;
+    const ids = learnsets[toID(species)] || learnsets[toID(base)] || learnsets[toID(species.split("-")[0])];
+    const sp = gen.species.get(toID(species));
+    if (!ids || !sp) return [];
+    const physical = sp.baseStats.atk >= sp.baseStats.spa;
+    const scored = [];
+    for (const id of ids) {
+      const m = gen.moves.get(id);
+      if (!m || m.category === "Status" || !m.basePower || m.basePower < 40 || AVOID_MOVES.has(m.name) || have.includes(m.name)) continue;
+      const hits = m.multihit ? (Array.isArray(m.multihit) ? 3 : m.multihit) : 1;
+      const stab = sp.types.includes(m.type) ? 1.5 : 1;
+      const side = (m.category === "Physical") === physical ? 1 : 0.55;
+      scored.push({ name: m.name, type: m.type, stab: stab > 1, score: Math.min(150, m.basePower * hits) * stab * side });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const out = [], types = new Set(have.map((n) => gen.moves.get(toID(n))?.type));
+    for (const pass of [true, false]) // own types first, then coverage; one move per type
+      for (const m of scored) { if (out.length + have.length >= 4) break; if (m.stab === pass && !types.has(m.type)) { out.push(m.name); types.add(m.type); } }
+    for (const m of scored) { if (out.length + have.length >= 4) break; if (!out.includes(m.name)) out.push(m.name); }
+    return out;
+  }
+
   function mon(s, extra = {}) {
     return new Calc.Pokemon(gen, s.battle, { nature: s.nature, ability: s.ability, item: s.item || undefined, evs: { ...s.sps }, ...extra });
   }
@@ -662,18 +694,22 @@
   const SPEED_ABILITY = { Chlorophyll: "Sun", "Swift Swim": "Rain", "Sand Rush": "Sand", "Slush Rush": "Snow" };
   const WEATHER_OF = { Sun: "Sun", "Harsh Sunshine": "Sun", Rain: "Rain", "Heavy Rain": "Rain", Sand: "Sand", Snow: "Snow" };
   const WEATHER_TAG = { Sun: "Harsh sunlight", Rain: "Rain", Sand: "Sandstorm", Snow: "Snow" };
+  // Final Speed comes from Showdown's own function (all modifiers chained, then rounded once,
+  // exactly like the game); the steps are the explanation shown after answering.
+  const STATUS_ID = { paralyzed: "par", burned: "brn", poisoned: "psn" };
   function speedOf(s, side, field) {
-    const p = mon(s);
-    let v = p.stats.spe;
-    const steps = [`${v} (${s.sps.spe} Spe SP, ${natureNote(s, "spe")})`];
-    if (side.stage) { const b = side.stage; v = Math.floor(v * (b >= 0 ? (2 + b) / 2 : 2 / (2 - b))); steps.push(`${b > 0 ? "+" : "−"}${Math.abs(b)} Speed`); }
-    if (s.item === "Choice Scarf" && !side.itemUsed) { v = Math.floor(v * 1.5); steps.push("×1.5 Choice Scarf"); }
-    if (SPEED_ABILITY[s.ability] && SPEED_ABILITY[s.ability] === WEATHER_OF[field.weather]) { v *= 2; steps.push(`×2 ${s.ability} in ${WEATHER_TAG[SPEED_ABILITY[s.ability]].toLowerCase()}`); }
-    if (s.ability === "Surge Surfer" && field.terrain === "Electric") { v *= 2; steps.push("×2 Surge Surfer in Electric Terrain"); }
-    if (s.ability === "Unburden" && side.itemUsed) { v *= 2; steps.push("×2 Unburden (item used up)"); }
-    if (s.ability === "Quick Feet" && side.status) { v = Math.floor(v * 1.5); steps.push(`×1.5 Quick Feet (${side.status})`); }
-    if (side.tailwind) { v *= 2; steps.push("×2 Tailwind"); }
-    if (side.status === "paralyzed" && s.ability !== "Quick Feet") { v = Math.floor(v / 2); steps.push("×0.5 paralysis"); }
+    const extra = { boosts: { spe: side.stage || 0 }, status: STATUS_ID[side.status] || "", abilityOn: !!side.itemUsed };
+    const p = mon({ ...s, item: side.itemUsed ? "" : s.item }, extra);
+    const v = Calc.getFinalSpeed(gen, p, new Calc.Field({ weather: field.weather || undefined, terrain: field.terrain || undefined }), new Calc.Side({ isTailwind: !!side.tailwind }));
+    const steps = [`${p.rawStats.spe} (${s.sps.spe} Spe SP, ${natureNote(s, "spe")})`];
+    if (side.stage) steps.push(`${side.stage > 0 ? "+" : "−"}${Math.abs(side.stage)} Speed`);
+    if (s.item === "Choice Scarf" && !side.itemUsed) steps.push("×1.5 Choice Scarf");
+    if (SPEED_ABILITY[s.ability] && SPEED_ABILITY[s.ability] === WEATHER_OF[field.weather]) steps.push(`×2 ${s.ability} in ${WEATHER_TAG[SPEED_ABILITY[s.ability]].toLowerCase()}`);
+    if (s.ability === "Surge Surfer" && field.terrain === "Electric") steps.push("×2 Surge Surfer in Electric Terrain");
+    if (s.ability === "Unburden" && side.itemUsed) steps.push("×2 Unburden (item used up)");
+    if (s.ability === "Quick Feet" && side.status) steps.push(`×1.5 Quick Feet (${side.status})`);
+    if (side.tailwind) steps.push("×2 Tailwind");
+    if (side.status === "paralyzed" && s.ability !== "Quick Feet") steps.push("×0.5 paralysis");
     return { v, steps };
   }
   function makeSpeed() {
