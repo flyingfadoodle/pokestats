@@ -266,6 +266,10 @@
   const FRESH = { cache: "no-cache" };
   const getJSON = (u) => fetch(u, FRESH).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
+  if (typeof Calc === "undefined") { // the engine file didn't load (offline, blocked, interrupted)
+    main.innerHTML = `<div class="loading">Couldn't load the calculator. Check your connection and refresh the page.</div>`;
+    return;
+  }
   const gen = Calc.Generations.get(0); // 0 = Pokémon Champions (level 50, stat points, Megas)
   const STATS = ["hp", "atk", "def", "spa", "spd", "spe"];
   const STAT_NAME = { hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe" };

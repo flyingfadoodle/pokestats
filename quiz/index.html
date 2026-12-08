@@ -454,6 +454,10 @@
     set(k, v) { try { localStorage.setItem("pokestats." + k, JSON.stringify(v)); } catch {} },
   };
 
+  if (typeof Calc === "undefined") { // the engine file didn't load (offline, blocked, interrupted)
+    main.innerHTML = `<div class="loading">Couldn't load the quiz. Check your connection and refresh the page.</div>`;
+    return;
+  }
   const gen = Calc.Generations.get(0); // Pokémon Champions: level 50, stat points, Megas
   const toID = Calc.toID;
   const STATS = ["hp", "atk", "def", "spa", "spd", "spe"];

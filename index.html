@@ -556,7 +556,8 @@
       route();
     })
     .catch((err) => {
-      main.innerHTML = `<div class="status"><strong>Couldn't load the Pokédex data.</strong>${esc(err.message)}</div>`;
+      console.error(err);
+      main.innerHTML = `<div class="status"><strong>Couldn't load the Pokédex data.</strong> Check your connection and refresh the page.</div>`;
     });
 
   // ---------- names ----------
