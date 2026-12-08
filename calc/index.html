@@ -288,8 +288,12 @@
   const REGION = { Alola: "Alolan", Galar: "Galarian", Hisui: "Hisuian", Paldea: "Paldean" };
   const GENDER = { F: "Female", M: "Male" };
   function displayName(sp) {
-    const base = sp.baseSpecies || sp.name;
-    const forme = sp.baseSpecies ? sp.name.slice(base.length + 1) : "";
+    const d = dex[Calc.toID(sp.name)], prefix = sp.name.split("-")[0];
+    // Engine forms without a baseSpecies (Aegislash-Shield, Floette-Mega): use the Pokédex, else a known species prefix.
+    // (the engine's baseSpecies is only trusted when the name really starts with it; Floette-Mega's says Floette-Eternal)
+    const trusted = sp.baseSpecies && sp.name.startsWith(sp.baseSpecies + "-") ? sp.baseSpecies : null;
+    const base = trusted || (d ? (d.forme ? d.base : sp.name) : (prefix !== sp.name && (gen.species.get(Calc.toID(prefix)) || dex[Calc.toID(prefix)]) ? prefix : sp.name));
+    const forme = base !== sp.name ? sp.name.slice(base.length + 1) : "";
     if (!forme) return sp.name;
     const parts = forme.split("-");
     const i = parts.indexOf("Mega");
@@ -307,8 +311,9 @@
   const spriteUrl = (name) => {
     const id = Calc.toID(name);
     if (sprites[id]) return `../sprites/${id}.webp`;
-    const b = Calc.toID(baseOf.get(name) || name.split("-")[0]);
-    return sprites[b] ? `../sprites/${b}.webp` : null;
+    // fall back to the plain species (Aegislash-Shield → Aegislash), then the engine's base form
+    for (const b of [Calc.toID(name.split("-")[0]), Calc.toID(baseOf.get(name) || "")]) if (b && sprites[b]) return `../sprites/${b}.webp`;
+    return null;
   };
   const spriteImg = (name, cls) => {
     const u = spriteUrl(name);
@@ -404,6 +409,12 @@
     st.mega = !!megaFormFor(st.species, st.item);
     return st;
   }
+  // A Mega's ability: Showdown's battle simulator data (the Pokédex pages) first, as the
+  // calculator's own copy lags on some new Megas (e.g. Mega Hawlucha, Mega Skarmory).
+  function megaAbility(name) {
+    const p = dex[Calc.toID(name)];
+    return (p && p.abilities && p.abilities[0] && p.abilities[0].name) || Object.values(gen.species.get(Calc.toID(name)).abilities || {})[0];
+  }
   function abilitiesFor(species) {
     const p = dex[Calc.toID(species)];
     if (p && p.abilities && p.abilities.length) return p.abilities.map((a) => a.name);
@@ -417,7 +428,7 @@
     const name = battleSpecies(st);
     const isMega = name !== st.species;
     // A Mega's ability is its own; otherwise the chosen one.
-    const ability = isMega ? Object.values(gen.species.get(Calc.toID(name)).abilities || {})[0] : st.ability;
+    const ability = isMega ? megaAbility(name) : st.ability;
     const opts = { nature: st.nature, ability, item: st.item || undefined, evs: { ...st.sps }, boosts: { ...st.boosts }, status: st.status || "" };
     let p = new Calc.Pokemon(gen, name, opts);
     if (st.hpPct < 100) p = new Calc.Pokemon(gen, name, { ...opts, curHP: Math.max(1, Math.floor(p.maxHP() * st.hpPct / 100)) });
@@ -571,7 +582,7 @@
   function autoField(key) {
     const st = state.sides[key];
     const name = battleSpecies(st);
-    const ability = name !== st.species ? Object.values(gen.species.get(Calc.toID(name)).abilities || {})[0] : st.ability;
+    const ability = name !== st.species ? megaAbility(name) : st.ability;
     if (SETS_WEATHER[ability]) state.weather = SETS_WEATHER[ability];
     if (SETS_TERRAIN[ability]) state.terrain = SETS_TERRAIN[ability];
     const w = document.getElementById("weather"), t = document.getElementById("terrain");
@@ -597,7 +608,7 @@
     const nat = gen.natures.get(Calc.toID(st.nature));
     const canMega = !!megaFormFor(st.species, st.item);
     const isMega = name !== st.species;
-    const abilities = isMega ? Object.values(sp.abilities || {}) : abilitiesFor(st.species);
+    const abilities = isMega ? [megaAbility(name)] : abilitiesFor(st.species);
     const p = makePokemon(st);
     const spUsed = STATS.reduce((n, s) => n + (+st.sps[s] || 0), 0);
 
@@ -781,7 +792,7 @@
       if (e.key === "ArrowDown") { e.preventDefault(); active = Math.min(shown.length - 1, active + 1); paint(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(0, active - 1); paint(); }
       else if (e.key === "Enter") { e.preventDefault(); choose(shown[active]); }
-      else if (e.key === "Escape") { close(); }
+      else if (e.key === "Escape") { close(); renderSide(key); } // put the current Pokémon's name back
     });
     input.addEventListener("blur", () => setTimeout(() => { if (!list.hidden) { close(); renderSide(key); } }, 150));
     list.addEventListener("mousedown", (e) => {

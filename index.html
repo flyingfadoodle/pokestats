@@ -484,7 +484,7 @@
   let shown = [];          // entries currently in the suggestion list
 
   // Lowercase, strip accents and punctuation: "Mr. Mime" -> "mrmime", "Flabébé" -> "flabebe".
-  const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/♀/g, "f").replace(/♂/g, "m").replace(/[^a-z0-9]/g, "");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const typeClass = (t) => KNOWN_TYPES.has(t.toLowerCase()) ? "t-" + t.toLowerCase() : "t-unknown";
   const one = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -521,6 +521,9 @@
 
   // Pokémon the damage calculator knows (Pokémon Champions), for the "Damage calc" button.
   let calcRoster = new Set();
+  // The calculator names a few Pokémon by a form (Aegislash is "Aegislash-Shield" there).
+  const CALC_ALIAS = { aegislash: "aegislashshield" };
+  const calcId = (id) => (calcRoster.has(id) ? id : calcRoster.has(CALC_ALIAS[id]) ? CALC_ALIAS[id] : null);
   const rosterReady = fetch("data/calc-roster.json", FRESH)
     .then((r) => (r.ok ? r.json() : null))
     .then((r) => { calcRoster = new Set((r && r.species) || []); })
@@ -537,6 +540,8 @@
       dex = data.pokemon;
       abilityText = data.abilities;
       moveTypes = data.moveTypes || {};
+      // Showdown spells these with -F / -M; the games use the gender symbols.
+      for (const p of dex) if (p.id === "nidoranf" || p.id === "nidoranm") p.base = p.id === "nidoranf" ? "Nidoran♀" : "Nidoran♂";
       for (const p of dex) {
         byId.set(p.id, p);
         for (const a of p.aliases || []) byId.set(a, p); // folded identical forms
@@ -545,6 +550,7 @@
       }
       species = dex.filter((p) => !p.forme);
       for (const forms of byBase.values()) nameForms(forms);
+      for (const p of dex) if (p.id === "nidoranf" || p.id === "nidoranm") p.display = p.base;
       // Searchable as "Raichu-Alola", "Alolan Raichu", or form-first like "Heat Rotom".
       for (const p of dex) p.keys = [...new Set([norm(p.name), norm(p.display), norm(p.forme + p.base)])];
       route();
@@ -931,7 +937,7 @@
         <h1>${esc(p.base)}</h1>
         <span class="types">${p.types.map((t) => `<span class="type ${typeClass(t)}">${esc(t)}</span>`).join("")}</span>
         ${p.weight > 0 ? `<span class="weight">Weight <strong>${one(p.weight)} kg</strong> (${one(p.weight * 2.20462)} lbs)</span>` : ""}
-        ${calcRoster.has(p.id) ? `<a class="calc-btn" href="calc/#a=${esc(p.id)}">See in damage calc<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ""}
+        ${calcId(p.id) ? `<a class="calc-btn" href="calc/#a=${esc(calcId(p.id))}">See in damage calc<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ""}
       </div>
 
       ${forms.length > 1 ? `

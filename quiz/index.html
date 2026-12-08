@@ -250,6 +250,7 @@
   .reticle::after { top: 50%; left: -9px; right: -9px; height: 3px; margin-top: -1.5px; }
   @keyframes ret { to { transform: scale(.82); } }
 
+  .arena { position: relative; }
   .huds { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 4px; max-width: 46%; }
   .huds.far { left: 2.5%; top: 5%; }
   .huds.near { right: 2.5%; bottom: 6%; align-items: flex-end; }
@@ -370,6 +371,16 @@
   footer a { color: var(--link); }
 
   @media (max-width: 860px) {
+    /* Phones and tablets: the info boxes leave the field and sit in a panel under it,
+       so they never cover the Pokémon, the move or each other. */
+    .hudbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 12px; background: #f4f6f9; border-bottom: 1px solid var(--line); }
+    .hudbar .huds { position: static; max-width: none; align-items: stretch; }
+    .hudbar .huds::before { font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+    .hudbar .huds.far::before { content: "Opponent"; }
+    .hudbar .huds.near::before { content: "You"; }
+    .hudbar .huds.near { order: -1; }
+    .hud, .doubles .hud { min-width: 0; padding: 4px 8px 5px; font-size: 12px; box-shadow: none; }
+    .hud.partner { opacity: .75; }
     .toggles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .tierwrap { grid-template-columns: minmax(0, 1fr); }
     .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
@@ -382,16 +393,14 @@
     .nav a:first-child { display: none; } /* the logo already goes home */
     h1 { font-size: 28px; }
     .scene { aspect-ratio: 16 / 11; min-height: 240px; }
-    .huds { max-width: 54%; }
-    .hud, .doubles .hud { min-width: 0; padding: 3px 7px 4px; font-size: 12px; }
-    .hud .nm, .doubles .hud .nm { font-size: 12px; }
+    .hud .nm, .doubles .hud .nm { font-size: 13px; }
     .hud .chip { font-size: 10px; }
     .textbox { display: none; } /* the question underneath says the same */
     /* the move becomes a full-width strip along the top of the field */
     .movecard { top: 0; left: 0; right: 0; transform: none; flex-direction: row; justify-content: center; align-items: baseline; gap: 8px; border-radius: 0; border: 0; padding: 4px 10px; animation: none; }
     .movecard b { font-size: 18px; }
     .movecard .by { display: none; }
-    .scene:has(.movecard) .huds.far, .scene:has(.movecard) .fieldtags { top: 38px; }
+    .scene:has(.movecard) .fieldtags { top: 38px; }
     .scene:has(.movecard) .mon.far0 { top: 30%; }
     .mon.far0 { top: 20%; height: 38%; }
     .mon.near0 { height: 50%; }
@@ -469,7 +478,9 @@
     const d = dex[toID(sp.name)];
     const prefix = sp.name.split("-")[0];
     // Engine forms without a baseSpecies (e.g. Floette-Mega): use the pokédex, else a known species prefix.
-    const base = sp.baseSpecies || (d ? (d.forme ? d.base : sp.name) : (prefix !== sp.name && gen.species.get(toID(prefix)) ? prefix : sp.name));
+    // (the engine's baseSpecies is only trusted when the name really starts with it; Floette-Mega's says Floette-Eternal)
+    const trusted = sp.baseSpecies && sp.name.startsWith(sp.baseSpecies + "-") ? sp.baseSpecies : null;
+    const base = trusted || (d ? (d.forme ? d.base : sp.name) : (prefix !== sp.name && (gen.species.get(toID(prefix)) || dex[toID(prefix)]) ? prefix : sp.name));
     const forme = base !== sp.name ? sp.name.slice(base.length + 1) : "";
     if (!forme) return sp.name;
     const parts = forme.split("-");
@@ -483,8 +494,9 @@
   function spriteUrl(name) {
     const id = toID(name);
     if (sprites[id]) return `../sprites/${id}.webp`;
-    const b = toID(baseOf.get(name) || name.split("-")[0]);
-    return sprites[b] ? `../sprites/${b}.webp` : "../logo.png";
+    // fall back to the plain species (Aegislash-Shield → Aegislash), then the engine's base form
+    for (const b of [toID(name.split("-")[0]), toID(baseOf.get(name) || "")]) if (b && sprites[b]) return `../sprites/${b}.webp`;
+    return "../logo.png";
   }
   function itemImg(name, cls = "") {
     const id = toID(name);
@@ -532,7 +544,10 @@
       s.moves.push(...suggestedMoves(species, s.moves));
     }
     s.battle = megaFormFor(species, s.item) || species;
-    if (s.battle !== species) s.ability = Object.values(gen.species.get(toID(s.battle)).abilities || {})[0] || s.ability;
+    if (s.battle !== species) { // a Mega's ability: battle-simulator data (Pokédex pages) first
+      const d = dex[toID(s.battle)];
+      s.ability = (d && d.abilities && d.abilities[0] && d.abilities[0].name) || Object.values(gen.species.get(toID(s.battle)).abilities || {})[0] || s.ability;
+    }
     return s;
   }
 
@@ -590,19 +605,21 @@
         ${m.extra || ""}</div>`;
     const wind = (k) => `<div class="tailwind ${k}">${[12, 30, 48, 66, 84].map((top, i) => `<i style="top:${top}%;animation-delay:${(i * 0.23).toFixed(2)}s"></i>`).join("")}</div>`;
     const mv = o.move;
-    return `<div class="${cls}" ${mv ? `data-arrows="${esc(JSON.stringify({ from: mv.from, to: mv.to, target: mv.target, color: TYPE_COLOR[mv.type] || "#fff" }))}"` : ""}>
+    return `<div class="arena ${doubles ? "doubles" : ""}"><div class="${cls}" ${mv ? `data-arrows="${esc(JSON.stringify({ from: mv.from, to: mv.to, target: mv.target, color: TYPE_COLOR[mv.type] || "#fff" }))}"` : ""}>
       <div class="sky"></div><div class="ground"></div><div class="fx"></div>
       <div class="plat far"></div><div class="plat near"></div>
       ${o.tailwind ? wind(o.tailwind) : ""}
       ${far.map((m, i) => sprite("far", m, i)).join("")}${near.map((m, i) => sprite("near", m, i)).join("")}
       ${mv ? `<svg class="arrows" aria-hidden="true"></svg>` : ""}
-      ${far.length ? `<div class="huds far">${far.map(hud).join("")}</div>` : ""}
-      ${near.length ? `<div class="huds near">${near.map(hud).join("")}</div>` : ""}
       ${mv ? `<div class="movecard ${typeCls(mv.type)}"><span class="by">${esc(mv.by)} used</span><b>${esc(mv.name)}</b><span class="meta">${esc(mv.meta)}</span></div>` : ""}
       ${o.middle || ""}
       ${o.tags && o.tags.length ? `<div class="fieldtags">${o.tags.map((t) => `<span class="${t === "Trick Room" ? "tr" : ""}">${esc(t)}</span>`).join("")}</div>` : ""}
       ${o.text ? `<div class="textbox">${o.text}</div>` : ""}
-    </div>`;
+    </div>
+    <div class="hudbar">
+      ${far.length ? `<div class="huds far">${far.map(hud).join("")}</div>` : ""}
+      ${near.length ? `<div class="huds near">${near.map(hud).join("")}</div>` : ""}
+    </div></div>`;
   }
   // Arrows from the attacker to each target, drawn once the sprites have a size.
   function wireArrows(root) {
